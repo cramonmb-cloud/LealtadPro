@@ -13,6 +13,9 @@ const themes = [
   { name: "dark", label: "Oscuro", bg: "bg-gray-900", primary: "bg-violet-400" },
   { name: "ocean", label: "Océano", bg: "bg-blue-50", primary: "bg-blue-500" },
   { name: "forest", label: "Bosque", bg: "bg-emerald-50", primary: "bg-emerald-600" },
+  { name: "sunset", label: "Atardecer", bg: "bg-orange-50", primary: "bg-red-500" },
+  { name: "desert", label: "Desierto", bg: "bg-amber-100", primary: "bg-orange-600" },
+  { name: "neon", label: "Neón", bg: "bg-gray-950", primary: "bg-cyan-400" },
 ];
 
 export default function AjustesPage() {
