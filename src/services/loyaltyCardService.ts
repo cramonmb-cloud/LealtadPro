@@ -84,12 +84,11 @@ export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
 
 // Add a batch of new cards
 export const addCardsBatch = async (businessId: string, count: number): Promise<LoyaltyCard[]> => {
-    const newCards: Omit<LoyaltyCard, 'id' | 'customerId'>[] = [];
+    const newCards: Omit<LoyaltyCard, 'id' | 'customerId' | 'generatedAt'>[] = [];
     for (let i = 0; i < count; i++) {
         newCards.push({
             code: generateRandomCode(),
             businessId,
-            generatedAt: new Date(), // Will be converted to Timestamp
             status: 'Unassigned',
         });
     }
@@ -98,11 +97,12 @@ export const addCardsBatch = async (businessId: string, count: number): Promise<
     // but for this scale, individual adds are fine and simpler.
     const addedCards: LoyaltyCard[] = [];
     for (const cardData of newCards) {
+        const generatedAt = Timestamp.now();
         const docRef = await addDoc(loyaltyCardsCollectionRef, {
             ...cardData,
-            generatedAt: Timestamp.fromDate(cardData.generatedAt)
+            generatedAt: generatedAt,
         });
-        addedCards.push({ id: docRef.id, ...cardData });
+        addedCards.push({ id: docRef.id, ...cardData, generatedAt: generatedAt.toDate() });
     }
 
     return addedCards;
