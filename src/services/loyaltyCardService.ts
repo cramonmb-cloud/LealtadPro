@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp, limit, doc, updateDoc, writeBatch } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, Timestamp, limit, doc, updateDoc, writeBatch, deleteDoc } from "firebase/firestore";
 
 export interface LoyaltyCard {
   id: string;
@@ -14,17 +14,12 @@ export interface LoyaltyCard {
 const loyaltyCardsCollectionRef = collection(db, "loyaltyCards");
 
 function generateRandomCode(): string {
-    // Generates a 6-digit code
     return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
-// Get all cards for a specific business, ordered by most recent
+// Get all cards for a specific business
 export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCard[]> => {
-    const q = query(
-        loyaltyCardsCollectionRef, 
-        where("businessId", "==", businessId)
-    );
-    
+    const q = query(loyaltyCardsCollectionRef, where("businessId", "==", businessId));
     const querySnapshot = await getDocs(q);
     
     const cards = querySnapshot.docs.map(doc => {
@@ -37,6 +32,7 @@ export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCar
         } as LoyaltyCard
     });
 
+    // Sort in-memory after fetching
     return cards.sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime());
 };
 
@@ -53,7 +49,13 @@ export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> 
     const data = cardDoc.data();
     
     // Safely handle the generatedAt field
-    const generatedAt = data.generatedAt instanceof Timestamp ? data.generatedAt.toDate() : new Date();
+    let generatedAt;
+    if (data.generatedAt && data.generatedAt instanceof Timestamp) {
+        generatedAt = data.generatedAt.toDate();
+    } else {
+        // Fallback for any old data that might not have this field
+        generatedAt = new Date();
+    }
 
     return {
         id: cardDoc.id,
@@ -71,8 +73,7 @@ export const assignCardToCustomer = async (cardId: string, customerId: string) =
     });
 };
 
-
-// Add a new card
+// Add a single new card
 export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
     const newCardData = {
         code: generateRandomCode(),
@@ -113,4 +114,10 @@ export const addCardsBatch = async (businessId: string, count: number): Promise<
 
     await batch.commit();
     return addedCards;
+};
+
+// Delete a loyalty card
+export const deleteCard = async (id: string) => {
+    const cardDoc = doc(db, "loyaltyCards", id);
+    await deleteDoc(cardDoc);
 };

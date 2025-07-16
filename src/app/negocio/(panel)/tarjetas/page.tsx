@@ -5,12 +5,23 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Printer, Download, Copy, Check, Loader2 } from "lucide-react";
+import { PlusCircle, Printer, Download, Copy, Check, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { LoyaltyCard } from "@/services/loyaltyCardService";
-import { getCardsByBusiness, addCardsBatch } from "@/services/loyaltyCardService";
+import { getCardsByBusiness, addCardsBatch, deleteCard } from "@/services/loyaltyCardService";
 
 const statusLabels: Record<LoyaltyCard['status'], string> = {
     Unassigned: 'Sin Asignar',
@@ -24,10 +35,10 @@ export default function TarjetasPage() {
     const [batchSize, setBatchSize] = useState(5);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
     const [businessId, setBusinessId] = useState<string | null>(null);
+    const [cardToDelete, setCardToDelete] = useState<LoyaltyCard | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
-        // This effect runs only on the client side to safely access localStorage.
         const session = localStorage.getItem('business-session');
         if (session) {
             const client = JSON.parse(session);
@@ -39,7 +50,6 @@ export default function TarjetasPage() {
     }, [toast]);
     
     useEffect(() => {
-      // This effect runs when businessId is set, fetching cards from the database.
       if (!businessId) return;
 
       const fetchCards = async () => {
@@ -76,9 +86,31 @@ export default function TarjetasPage() {
           setGenerating(false);
       }
     };
+    
+    const handleDeleteConfirmed = async () => {
+        if (!cardToDelete) return;
+
+        try {
+            await deleteCard(cardToDelete.id);
+            setCards(cards.filter(card => card.id !== cardToDelete.id));
+            toast({
+                variant: "destructive",
+                title: "Tarjeta Eliminada",
+                description: `La tarjeta con código ${cardToDelete.code} ha sido eliminada.`,
+            });
+        } catch (error) {
+             console.error("Error deleting card: ", error);
+             toast({
+                variant: "destructive",
+                title: "Error",
+                description: "No se pudo eliminar la tarjeta.",
+            });
+        } finally {
+            setCardToDelete(null);
+        }
+    };
 
     const handlePrint = (card?: LoyaltyCard) => {
-        // In a real app, this would trigger a PDF generation library.
         const codesToPrint = card ? [card.code] : cards.map(c => c.code);
         alert(`Simulando generación de PDF para tarjetas:\n${codesToPrint.join('\n')}`);
         console.log("Printing cards to PDF:", codesToPrint);
@@ -87,7 +119,7 @@ export default function TarjetasPage() {
     const handleCopyCode = (code: string) => {
         navigator.clipboard.writeText(code);
         setCopiedCode(code);
-        setTimeout(() => setCopiedCode(null), 2000); // Reset after 2 seconds
+        setTimeout(() => setCopiedCode(null), 2000); 
     }
 
 
@@ -176,16 +208,35 @@ export default function TarjetasPage() {
                     <TableCell className="font-mono flex items-center gap-2">
                         {card.code}
                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleCopyCode(card.code)}>
-                            {copiedCode === card.code ? <Check className="text-green-500" /> : <Copy />}
+                            {copiedCode === card.code ? <Check className="text-green-500" /> : <Copy className="h-4 w-4" />}
                         </Button>
                     </TableCell>
                     <TableCell>{card.generatedAt.toLocaleString()}</TableCell>
                     <TableCell>{statusLabels[card.status]}</TableCell>
                     <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => handlePrint(card)}>
-                            <Printer className="mr-2 h-4 w-4" />
-                            Imprimir
-                        </Button>
+                       <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Abrir menú</span>
+                                <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handlePrint(card)}>
+                                    <Printer className="mr-2 h-4 w-4" />
+                                    Imprimir
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem 
+                                    className="text-red-600 focus:text-red-500" 
+                                    onClick={() => setCardToDelete(card)}
+                                    disabled={card.status === 'Assigned'}
+                                >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Eliminar
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </TableCell>
                     </TableRow>
                 )) : (
@@ -199,6 +250,27 @@ export default function TarjetasPage() {
             </Table>
             </CardContent>
         </Card>
+
+        <AlertDialog open={!!cardToDelete} onOpenChange={() => setCardToDelete(null)}>
+            <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>¿Estás seguro de eliminar esta tarjeta?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Esta acción no se puede deshacer. Se eliminará permanentemente la tarjeta con el código 
+                    <span className="font-bold font-mono"> {cardToDelete?.code}</span>.
+                    Solo se pueden eliminar tarjetas que no han sido asignadas.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction 
+                className="bg-destructive hover:bg-destructive/90"
+                onClick={handleDeleteConfirmed}>
+                    Sí, eliminar tarjeta
+                </AlertDialogAction>
+            </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </main>
   );
 }
