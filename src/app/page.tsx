@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Award } from 'lucide-react';
+import { Award, Shield } from 'lucide-react';
+import Link from 'next/link';
 
 export default function CustomerLogin() {
   const [loginValue, setLoginValue] = useState('');
@@ -19,7 +20,7 @@ export default function CustomerLogin() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 relative">
       <div className="flex items-center gap-3 mb-8">
         <Award className="h-10 w-10 text-primary" />
         <h1 className="text-4xl font-bold font-headline text-primary">
@@ -54,6 +55,14 @@ export default function CustomerLogin() {
       <p className="mt-6 text-sm text-muted-foreground">
         ¿Eres negocio? <a href="/negocio/login" className="text-primary hover:underline">Inicia sesión aquí</a>.
       </p>
+
+       <div className="absolute bottom-4 right-4">
+        <Link href="/admin" legacyBehavior>
+          <a className="text-muted-foreground hover:text-primary transition-colors" title="Acceso Administrador">
+            <Shield className="h-6 w-6" />
+          </a>
+        </Link>
+      </div>
     </div>
   );
 }
