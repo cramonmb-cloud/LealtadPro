@@ -3,7 +3,9 @@
 
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Shield, Settings, Users, LayoutDashboard } from "lucide-react";
+import { Shield, Settings, Users, LayoutDashboard, LogOut } from "lucide-react";
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 export default function AdminLayout({
   children,
@@ -46,8 +48,16 @@ export default function AdminLayout({
       </Sidebar>
       <SidebarInset>
         <header className="flex items-center justify-between p-4 border-b">
+          <div className="flex items-center gap-4">
             <SidebarTrigger />
             <h1 className="text-xl font-semibold">Panel de Super Administrador</h1>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/admin">
+              <LogOut className="mr-2 h-4 w-4" />
+              Cerrar Sesión
+            </Link>
+          </Button>
         </header>
         {children}
       </SidebarInset>
