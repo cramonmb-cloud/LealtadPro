@@ -56,10 +56,23 @@ export default function NuevoClientePage() {
                 <Label htmlFor="address">Domicilio del negocio</Label>
                 <Input id="address" placeholder="Ej: Av. Siempre Viva 123" required />
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="phone">Teléfono del Negocio</Label>
-                <Input id="phone" type="tel" placeholder="Ej: 555-123-4567" required />
+               <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="phone">Teléfono del Negocio</Label>
+                  <Input id="phone" type="tel" placeholder="Ej: 555-123-4567" required />
+                </div>
+                 <div className="grid gap-2">
+                  <Label htmlFor="user">Usuario</Label>
+                  <Input id="user" placeholder="Ej: cafe_sol" required />
+                </div>
               </div>
+               <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="password">Contraseña</Label>
+                  <Input id="password" type="password" required />
+                </div>
+              </div>
+
             </CardContent>
             <CardFooter className="justify-end">
               <Button type="submit">Guardar Cliente</Button>
