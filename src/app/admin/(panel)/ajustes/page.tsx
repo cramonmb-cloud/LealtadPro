@@ -4,18 +4,18 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "@/hooks/use-theme";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// Using hex codes for inline styles to avoid Tailwind class purging and theme conflicts.
 const themes = [
-  { name: "light", label: "Claro (Default)", bg: "bg-gray-100", primary: "bg-violet-500" },
-  { name: "dark", label: "Oscuro", bg: "bg-gray-900", primary: "bg-violet-400" },
-  { name: "ocean", label: "Océano", bg: "bg-blue-50", primary: "bg-blue-500" },
-  { name: "forest", label: "Bosque", bg: "bg-emerald-50", primary: "bg-emerald-600" },
-  { name: "sunset", label: "Atardecer", bg: "bg-orange-50", primary: "bg-red-500" },
-  { name: "desert", label: "Desierto", bg: "bg-amber-100", primary: "bg-orange-600" },
-  { name: "neon", label: "Neón", bg: "bg-gray-950", primary: "bg-cyan-400" },
+  { name: "light", label: "Claro (Default)", bg: "#F3F4F6", primary: "#8B5CF6" },
+  { name: "dark", label: "Oscuro", bg: "#111827", primary: "#A78BFA" },
+  { name: "ocean", label: "Océano", bg: "#EFF6FF", primary: "#3B82F6" },
+  { name: "forest", label: "Bosque", bg: "#ECFDF5", primary: "#10B981" },
+  { name: "sunset", label: "Atardecer", bg: "#FFF7ED", primary: "#EF4444" },
+  { name: "desert", label: "Desierto", bg: "#FFFBEB", primary: "#EA580C" },
+  { name: "neon", label: "Neón", bg: "#030712", primary: "#22D3EE" },
 ];
 
 export default function AjustesPage() {
@@ -59,10 +59,10 @@ export default function AjustesPage() {
                     theme === t.name ? "border-primary" : "border-transparent"
                   )}
                 >
-                  <div className={cn("w-full rounded-md p-4", t.bg)}>
+                  <div className="w-full rounded-md p-4" style={{ backgroundColor: t.bg }}>
                     <div className="flex items-center gap-2">
-                       <div className={cn("h-6 w-6 rounded-full", t.primary)} />
-                       <div className={cn("h-4 w-12 rounded-full", t.primary, "opacity-70")} />
+                       <div className="h-6 w-6 rounded-full" style={{ backgroundColor: t.primary }} />
+                       <div className="h-4 w-12 rounded-full opacity-70" style={{ backgroundColor: t.primary }} />
                     </div>
                   </div>
                 </button>
