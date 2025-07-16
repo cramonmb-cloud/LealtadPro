@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
 import { useTheme } from "@/hooks/use-theme";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Check } from "lucide-react";
@@ -20,15 +19,11 @@ const themes = [
 
 export default function AjustesPage() {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    // Render a skeleton or null to avoid hydration mismatch
-    return null;
+  // We wait until the theme is resolved on the client before rendering the component
+  // to prevent hydration mismatch.
+  if (!theme) {
+    return null; 
   }
 
   return (
