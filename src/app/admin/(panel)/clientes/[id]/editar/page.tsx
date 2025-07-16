@@ -5,61 +5,83 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { Client } from "@/services/clientService";
+import { getClient, updateClient } from "@/services/clientService";
+import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
-// Mock data for client administrators - in a real app, you'd fetch this
-const clientAdmins = [
-  { id: "1", ownerName: "Juan Perez", businessName: "Cafetería El Sol", phone: "555-1234", address: "Av. Siempre Viva 123", user: "cafe_sol" },
-  { id: "2", ownerName: "Maria Garcia", businessName: "Gimnasio Fuerte", phone: "555-5678", address: "Calle Falsa 456", user: "gym_fuerte" },
-  { id: "3", ownerName: "Carlos Lopez", businessName: "Librería El Saber", phone: "555-9012", address: "Blvd. de los Sueños 789", user: "lib_saber" },
-];
-
-interface ClientData {
-  ownerName: string;
-  businessName: string;
-  address: string;
-  phone: string;
-  user: string;
-}
 
 export default function EditarClientePage() {
   const router = useRouter();
   const params = useParams();
-  const { id } = params;
+  const { id } = params as { id: string };
+  const { toast } = useToast();
   
-  const [formData, setFormData] = useState<ClientData | null>(null);
+  const [formData, setFormData] = useState<Omit<Client, 'id'>>({
+      ownerName: '',
+      businessName: '',
+      address: '',
+      phone: '',
+      user: '',
+      status: 'active'
+  });
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Find the client to edit from our mock data
-    const clientToEdit = clientAdmins.find(client => client.id === id);
-    if (clientToEdit) {
-      setFormData(clientToEdit);
-    } else {
-      // Handle case where client is not found, maybe redirect
-      router.push('/admin/clientes');
-    }
-  }, [id, router]);
+    if (!id) return;
+    const fetchClient = async () => {
+        setLoading(true);
+        try {
+            const clientData = await getClient(id);
+            if (clientData) {
+                // Exclude id from the form data
+                const { id: _, ...data } = clientData;
+                setFormData(data);
+            } else {
+                toast({ variant: 'destructive', title: 'Error', description: 'Cliente no encontrado.' });
+                router.push('/admin/clientes');
+            }
+        } catch (err) {
+            console.error(err);
+            setError("No se pudieron cargar los datos del cliente.");
+        } finally {
+            setLoading(false);
+        }
+    };
+    fetchClient();
+  }, [id, router, toast]);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    console.log("Form submitted with updated data:", formData);
-    // For this prototype, we'll just navigate back to the list.
-    router.push("/admin/clientes");
+    setUpdating(true);
+    setError(null);
+    try {
+        await updateClient(id, formData);
+        toast({ title: "Cliente Actualizado", description: "Los datos se guardaron correctamente."});
+        router.push("/admin/clientes");
+    } catch (err) {
+        console.error(err);
+        const errorMessage = err instanceof Error ? err.message : "Ocurrió un error inesperado.";
+        setError(errorMessage);
+        toast({ variant: "destructive", title: "Error", description: errorMessage });
+    } finally {
+        setUpdating(false);
+    }
   };
   
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = event.target;
-    if (formData) {
-        setFormData({ ...formData, [id]: value });
-    }
+    const { name, value } = event.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  if (!formData) {
-    // You can show a loading spinner here
-    return <main className="flex-grow p-4 md:p-8">Cargando...</main>;
+  if (loading) {
+    return <main className="flex-grow p-4 md:p-8 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /> Cargando...</main>;
   }
 
 
@@ -84,40 +106,49 @@ export default function EditarClientePage() {
           </CardHeader>
           <form onSubmit={handleSubmit}>
             <CardContent className="grid gap-6">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertTitle>Error</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="ownerName">Nombre del Dueño</Label>
-                  <Input id="ownerName" value={formData.ownerName} onChange={handleInputChange} required />
+                  <Input id="ownerName" name="ownerName" value={formData.ownerName} onChange={handleInputChange} required />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="businessName">Nombre del Negocio</Label>
-                  <Input id="businessName" value={formData.businessName} onChange={handleInputChange} required />
+                  <Input id="businessName" name="businessName" value={formData.businessName} onChange={handleInputChange} required />
                 </div>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="address">Domicilio del negocio</Label>
-                <Input id="address" value={formData.address} onChange={handleInputChange} required />
+                <Input id="address" name="address" value={formData.address} onChange={handleInputChange} required />
               </div>
                <div className="grid md:grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="phone">Teléfono del Negocio</Label>
-                  <Input id="phone" type="tel" value={formData.phone} onChange={handleInputChange} required />
+                  <Input id="phone" name="phone" type="tel" value={formData.phone} onChange={handleInputChange} required />
                 </div>
                  <div className="grid gap-2">
                   <Label htmlFor="user">Usuario</Label>
-                  <Input id="user" value={formData.user} onChange={handleInputChange} required />
+                  <Input id="user" name="user" value={formData.user} onChange={handleInputChange} required />
                 </div>
               </div>
                <div className="grid md:grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="password">Nueva Contraseña (opcional)</Label>
-                  <Input id="password" type="password" placeholder="Dejar en blanco para no cambiar" />
+                  <Input id="password" name="password" type="password" placeholder="Dejar en blanco para no cambiar" onChange={handleInputChange}/>
                 </div>
               </div>
 
             </CardContent>
             <CardFooter className="justify-end">
-              <Button type="submit">Actualizar Cliente</Button>
+              <Button type="submit" disabled={updating}>
+                {updating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Actualizar Cliente
+              </Button>
             </CardFooter>
           </form>
         </Card>

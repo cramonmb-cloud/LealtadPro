@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, MoreHorizontal, AlertTriangle } from "lucide-react";
+import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
@@ -20,42 +20,75 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import type { Client } from "@/services/clientService";
+import { getClients, updateClientStatus, deleteClient } from "@/services/clientService";
 
-
-// Mock data for client administrators
-const initialClientAdmins = [
-  { id: "1", ownerName: "Juan Perez", businessName: "Cafetería El Sol", phone: "555-1234", status: "active" },
-  { id: "2", ownerName: "Maria Garcia", businessName: "Gimnasio Fuerte", phone: "555-5678", status: "active" },
-  { id: "3", ownerName: "Carlos Lopez", businessName: "Librería El Saber", phone: "555-9012", status: "inactive" },
-];
-
-type ClientAdmin = typeof initialClientAdmins[0];
 
 export default function AdminClientesPage() {
-  const [clients, setClients] = useState(initialClientAdmins);
-  const [clientToDelete, setClientToDelete] = useState<ClientAdmin | null>(null);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const { toast } = useToast();
 
-  const handleToggleStatus = (clientId: string) => {
-    setClients(clients.map(client =>
-      client.id === clientId
-        ? { ...client, status: client.status === 'active' ? 'inactive' : 'active' }
-        : client
-    ));
-    toast({
-        title: "Estado actualizado",
-        description: "El estado del cliente ha sido cambiado exitosamente.",
-    });
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const clientsData = await getClients();
+        setClients(clientsData);
+      } catch (error) {
+        console.error("Error fetching clients: ", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "No se pudieron cargar los clientes.",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchClients();
+  }, []);
+
+  const handleToggleStatus = async (client: Client) => {
+    const newStatus = client.status === 'active' ? 'inactive' : 'active';
+    try {
+      await updateClientStatus(client.id, newStatus);
+      setClients(clients.map(c => (c.id === client.id ? { ...c, status: newStatus } : c)));
+      toast({
+          title: "Estado actualizado",
+          description: `El cliente ${client.businessName} ahora está ${newStatus === 'active' ? 'activo' : 'inactivo'}.`,
+      });
+    } catch (error) {
+        console.error("Error updating client status: ", error);
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "No se pudo actualizar el estado del cliente.",
+        });
+    }
   };
 
-  const handleDeleteClient = (clientId: string) => {
-    setClients(clients.filter(client => client.id !== clientId));
-    setClientToDelete(null); // Close the dialog
-    toast({
-        variant: "destructive",
-        title: "Cliente Eliminado",
-        description: "El cliente ha sido eliminado permanentemente.",
-    });
+  const handleDeleteConfirmed = async () => {
+    if (!clientToDelete) return;
+
+    try {
+        await deleteClient(clientToDelete.id);
+        setClients(clients.filter(client => client.id !== clientToDelete.id));
+        toast({
+            variant: "destructive",
+            title: "Cliente Eliminado",
+            description: `El cliente ${clientToDelete.businessName} ha sido eliminado.`,
+        });
+    } catch (error) {
+         console.error("Error deleting client: ", error);
+         toast({
+            variant: "destructive",
+            title: "Error",
+            description: "No se pudo eliminar el cliente.",
+        });
+    } finally {
+        setClientToDelete(null);
+    }
   };
 
 
@@ -93,41 +126,56 @@ export default function AdminClientesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {clients.map((client) => (
-                <TableRow key={client.id}>
-                  <TableCell className="font-medium">{client.businessName}</TableCell>
-                  <TableCell>{client.ownerName}</TableCell>
-                  <TableCell>{client.phone}</TableCell>
-                  <TableCell>
-                    <Badge variant={client.status === 'active' ? 'default' : 'secondary'}>
-                      {client.status === 'active' ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Abrir menú</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem>Ver Panel</DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                           <Link href={`/admin/clientes/${client.id}/editar`}>Editar</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleToggleStatus(client.id)}>
-                            {client.status === 'active' ? 'Desactivar' : 'Activar'}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => setClientToDelete(client)}>
-                            Eliminar
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+              {loading ? (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center h-24">
+                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                        <p>Cargando clientes...</p>
+                    </TableCell>
                 </TableRow>
-              ))}
+              ) : clients.length === 0 ? (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center h-24">
+                        No hay clientes registrados.
+                    </TableCell>
+                </TableRow>
+              ) : (
+                clients.map((client) => (
+                    <TableRow key={client.id}>
+                    <TableCell className="font-medium">{client.businessName}</TableCell>
+                    <TableCell>{client.ownerName}</TableCell>
+                    <TableCell>{client.phone}</TableCell>
+                    <TableCell>
+                        <Badge variant={client.status === 'active' ? 'default' : 'secondary'}>
+                        {client.status === 'active' ? 'Activo' : 'Inactivo'}
+                        </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                        <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem>Ver Panel</DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                            <Link href={`/admin/clientes/${client.id}/editar`}>Editar</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleStatus(client)}>
+                                {client.status === 'active' ? 'Desactivar' : 'Activar'}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => setClientToDelete(client)}>
+                                Eliminar
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                        </DropdownMenu>
+                    </TableCell>
+                    </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -147,7 +195,7 @@ export default function AdminClientesPage() {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction 
               className="bg-destructive hover:bg-destructive/90"
-              onClick={() => handleDeleteClient(clientToDelete!.id)}>
+              onClick={handleDeleteConfirmed}>
                 Sí, eliminar cliente
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -156,4 +204,3 @@ export default function AdminClientesPage() {
     </main>
   );
 }
-
