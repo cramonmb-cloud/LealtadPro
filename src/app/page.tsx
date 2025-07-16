@@ -31,11 +31,11 @@ export default function CustomerLogin() {
       if (card) {
         if (card.status === 'Unassigned') {
           // First time login, redirect to registration
-          router.push(`/cliente/registro?code=${card.code}`);
+          await router.push(`/cliente/registro?code=${card.code}`);
         } else if (card.status === 'Assigned') {
           // Returning customer, redirect to dashboard
           // Note: In a real app, you would create a session for the customer here.
-          router.push('/cliente/dashboard');
+          await router.push('/cliente/dashboard');
         } else {
            setError('El estado de esta tarjeta no es válido.');
         }
