@@ -27,7 +27,7 @@ export default function TarjetasPage() {
     const { toast } = useToast();
 
     useEffect(() => {
-        // Retrieve session from localStorage
+        // This effect runs only on the client side.
         const session = localStorage.getItem('business-session');
         if (session) {
             const client = JSON.parse(session);
@@ -39,6 +39,7 @@ export default function TarjetasPage() {
     }, [toast]);
     
     useEffect(() => {
+      // This effect runs when businessId is set.
       if (!businessId) return;
 
       const fetchCards = async () => {
