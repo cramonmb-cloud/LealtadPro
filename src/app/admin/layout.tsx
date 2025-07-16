@@ -1,0 +1,44 @@
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
+import { Shield, Settings, Users } from "lucide-react";
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader className="p-4">
+          <div className="flex items-center gap-3">
+             <Shield className="h-8 w-8 text-primary" />
+             <h1 className="text-2xl font-bold font-headline text-primary">
+                Fidelidad
+             </h1>
+          </div>
+        </SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton href="/admin/dashboard" tooltip="Clientes" isActive={true}>
+              <Users />
+              Admin Clientes
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton href="#" tooltip="Ajustes">
+              <Settings />
+              Ajustes
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </Sidebar>
+      <SidebarInset>
+        <header className="flex items-center justify-between p-4 border-b">
+            <SidebarTrigger />
+            <h1 className="text-xl font-semibold">Panel de Administrador</h1>
+        </header>
+        {children}
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

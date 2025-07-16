@@ -1,26 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield } from "lucide-react";
+import { Users, Gift, Star, UserPlus } from "lucide-react";
 
 export default function AdminDashboard() {
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100 dark:bg-gray-900">
-      <header className="bg-background py-4 border-b">
-        <div className="container mx-auto flex items-center justify-between px-4">
-          <div className="flex items-center gap-3">
-            <Shield className="h-8 w-8 text-primary" />
-            <h1 className="text-2xl font-bold font-headline text-primary">
-              Panel de Administrador
-            </h1>
-          </div>
-        </div>
-      </header>
-      <main className="flex-grow container mx-auto px-4 py-8">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <main className="flex-grow p-4 md:p-8">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
                 Total Clientes
               </CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">1,234</div>
@@ -34,6 +24,7 @@ export default function AdminDashboard() {
               <CardTitle className="text-sm font-medium">
                 Recompensas Canjeadas
               </CardTitle>
+               <Gift className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">573</div>
@@ -45,6 +36,7 @@ export default function AdminDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Puntos Emitidos</CardTitle>
+               <Star className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">1,250,340</div>
@@ -56,6 +48,7 @@ export default function AdminDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Nuevos Miembros (Hoy)</CardTitle>
+               <UserPlus className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">+45</div>
@@ -76,6 +69,5 @@ export default function AdminDashboard() {
             </Card>
         </div>
       </main>
-    </div>
   );
 }
