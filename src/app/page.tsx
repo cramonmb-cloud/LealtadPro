@@ -52,7 +52,7 @@ export default function CustomerLogin() {
         </CardFooter>
       </Card>
       <p className="mt-6 text-sm text-muted-foreground">
-        ¿Eres administrador? <a href="/admin" className="text-primary hover:underline">Inicia sesión aquí</a>.
+        ¿Eres negocio? <a href="/negocio/login" className="text-primary hover:underline">Inicia sesión aquí</a>.
       </p>
     </div>
   );
