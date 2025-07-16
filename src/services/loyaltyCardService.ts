@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp, orderBy, limit, doc, updateDoc } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, Timestamp, orderBy, limit, doc, updateDoc, writeBatch } from "firebase/firestore";
 
 export interface LoyaltyCard {
   id: string;
@@ -84,18 +84,18 @@ export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
 
 // Add a batch of new cards
 export const addCardsBatch = async (businessId: string, count: number): Promise<LoyaltyCard[]> => {
+    const batch = writeBatch(db);
     const addedCards: LoyaltyCard[] = [];
 
-    // Firestore batch write would be more efficient for very large numbers,
-    // but for this scale, individual adds are fine and simpler to ensure data consistency on return.
     for (let i = 0; i < count; i++) {
+        const docRef = doc(loyaltyCardsCollectionRef); // Create a new document reference with an auto-generated ID
         const newCardData = {
             code: generateRandomCode(),
             businessId,
             generatedAt: Timestamp.now(),
             status: 'Unassigned' as const,
         };
-        const docRef = await addDoc(loyaltyCardsCollectionRef, newCardData);
+        batch.set(docRef, newCardData);
         addedCards.push({
             id: docRef.id,
             ...newCardData,
@@ -103,5 +103,6 @@ export const addCardsBatch = async (businessId: string, count: number): Promise<
         });
     }
 
+    await batch.commit();
     return addedCards;
 };
