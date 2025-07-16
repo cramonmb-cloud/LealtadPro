@@ -34,11 +34,11 @@ export default function RegistroClientePage() {
     }
 
     const verifyCode = async () => {
+        setVerifying(true);
         try {
             const card = await findCardByCode(code);
             if (card && card.status === 'Unassigned') {
                 setCardCode(code);
-                // Fetch the business name
                 const business = await getClient(card.businessId);
                 if (business) {
                     setBusinessName(business.businessName);
@@ -85,7 +85,6 @@ export default function RegistroClientePage() {
         description: "Tu cuenta ha sido creada exitosamente.",
       });
       
-      // Redirect to the customer dashboard after successful registration
       router.push("/cliente/dashboard");
 
     } catch (err) {
@@ -101,7 +100,7 @@ export default function RegistroClientePage() {
     }
   };
 
-  if (verifying || !businessName) {
+  if (verifying) {
     return (
          <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4">
             <Loader2 className="h-8 w-8 animate-spin" />
@@ -115,7 +114,7 @@ export default function RegistroClientePage() {
        <div className="flex flex-col items-center text-center gap-3 mb-8">
         <Award className="h-12 w-12 text-primary" />
         <h1 className="text-4xl font-bold font-headline text-primary">
-          {businessName}
+          {businessName || 'Fidelidad App'}
         </h1>
         <p className="text-xl text-black">Completa tu Registro</p>
       </div>
