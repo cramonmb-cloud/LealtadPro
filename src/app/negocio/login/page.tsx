@@ -20,7 +20,7 @@ export default function NegocioLogin() {
     // For this prototype, any non-empty values will log the user in.
     // In a real app, you'd verify against the data saved by the super admin.
     if (username && password) {
-      router.push('/dashboard');
+      router.push('/negocio/dashboard');
     } else {
       setError('Por favor, ingresa tu usuario y contraseña.');
     }

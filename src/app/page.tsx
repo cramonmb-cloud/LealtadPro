@@ -15,7 +15,7 @@ export default function CustomerLogin() {
   const handleLogin = () => {
     // For this prototype, any value will log the user in.
     if (loginValue) {
-      router.push('/dashboard');
+      router.push('/cliente/dashboard');
     }
   };
 
