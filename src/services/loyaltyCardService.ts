@@ -20,20 +20,28 @@ function generateRandomCode(): string {
 
 // Get all cards for a specific business, ordered by most recent
 export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCard[]> => {
+    // A query with a `where` filter and an `orderBy` on a different field requires a composite index.
+    // To avoid this requirement, we query first and then sort the results in the application.
     const q = query(
         loyaltyCardsCollectionRef, 
-        where("businessId", "==", businessId),
-        orderBy("generatedAt", "desc")
+        where("businessId", "==", businessId)
     );
+    
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
+    
+    const cards = querySnapshot.docs.map(doc => {
         const data = doc.data();
+        // Ensure generatedAt exists and is a Timestamp before converting
+        const generatedAt = data.generatedAt instanceof Timestamp ? data.generatedAt.toDate() : new Date();
         return {
             id: doc.id,
             ...data,
-            generatedAt: (data.generatedAt as Timestamp).toDate(),
+            generatedAt,
         } as LoyaltyCard
     });
+
+    // Sort the cards by date in descending order (most recent first)
+    return cards.sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime());
 };
 
 // Find a card by its unique code
