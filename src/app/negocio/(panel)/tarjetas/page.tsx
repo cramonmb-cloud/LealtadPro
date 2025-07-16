@@ -12,14 +12,10 @@ import { useToast } from "@/hooks/use-toast";
 import type { LoyaltyCard } from "@/services/loyaltyCardService";
 import { getCardsByBusiness, addCardsBatch } from "@/services/loyaltyCardService";
 
-// Hardcoded business ID for this prototype
-const BUSINESS_ID = "business_123";
-
 const statusLabels: Record<LoyaltyCard['status'], string> = {
     Unassigned: 'Sin Asignar',
     Assigned: 'Asignada',
 };
-
 
 export default function TarjetasPage() {
     const [cards, setCards] = useState<LoyaltyCard[]>([]);
@@ -27,13 +23,28 @@ export default function TarjetasPage() {
     const [generating, setGenerating] = useState(false);
     const [batchSize, setBatchSize] = useState(5);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
+    const [businessId, setBusinessId] = useState<string | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
+        // Retrieve session from localStorage
+        const session = localStorage.getItem('business-session');
+        if (session) {
+            const client = JSON.parse(session);
+            setBusinessId(client.id);
+        } else {
+             setLoading(false);
+             toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo identificar el negocio. Por favor, inicie sesión de nuevo." });
+        }
+    }, [toast]);
+    
+    useEffect(() => {
+      if (!businessId) return;
+
       const fetchCards = async () => {
         setLoading(true);
         try {
-          const fetchedCards = await getCardsByBusiness(BUSINESS_ID);
+          const fetchedCards = await getCardsByBusiness(businessId);
           setCards(fetchedCards);
         } catch (error) {
           console.error("Error fetching cards:", error);
@@ -43,12 +54,16 @@ export default function TarjetasPage() {
         }
       };
       fetchCards();
-    }, [toast]);
+    }, [businessId, toast]);
 
     const handleGenerate = async (count: number) => {
+      if (!businessId) {
+           toast({ variant: "destructive", title: "Error", description: "No se pudo identificar el negocio para generar tarjetas." });
+           return;
+      }
       setGenerating(true);
       try {
-          const newCards = await addCardsBatch(BUSINESS_ID, count);
+          const newCards = await addCardsBatch(businessId, count);
           setCards(prev => [...newCards, ...prev].sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime()));
           toast({ title: count > 1 ? "Lote Generado" : "Tarjeta Generada", description: `Se han creado ${count} nuevas tarjetas.` });
       } catch (error) {
@@ -89,7 +104,7 @@ export default function TarjetasPage() {
                     <CardDescription>Crea tarjetas de fidelidad una por una o en lotes.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <Button onClick={() => handleGenerate(1)} className="w-full" disabled={generating}>
+                    <Button onClick={() => handleGenerate(1)} className="w-full" disabled={generating || !businessId}>
                         {generating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Generar 1 Nueva Tarjeta
                     </Button>
@@ -106,7 +121,7 @@ export default function TarjetasPage() {
                                 max="50"
                             />
                         </div>
-                        <Button onClick={() => handleGenerate(batchSize)} variant="secondary" disabled={generating}>
+                        <Button onClick={() => handleGenerate(batchSize)} variant="secondary" disabled={generating || !businessId}>
                            {generating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                             Generar Lote
                         </Button>

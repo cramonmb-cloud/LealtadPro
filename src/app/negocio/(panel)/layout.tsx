@@ -1,11 +1,12 @@
 
 "use client";
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { Building, LogOut, LayoutDashboard, CreditCard } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useEffect } from 'react';
 
 export default function BusinessPanelLayout({
   children,
@@ -13,6 +14,20 @@ export default function BusinessPanelLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    // Check for session on mount
+    const session = localStorage.getItem('business-session');
+    if (!session) {
+      router.push('/negocio/login');
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('business-session');
+    router.push('/negocio/login');
+  };
 
   return (
     <SidebarProvider>
@@ -50,11 +65,9 @@ export default function BusinessPanelLayout({
             <SidebarTrigger />
             <h1 className="text-xl font-semibold">Panel de Negocio</h1>
           </div>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/negocio/login">
+          <Button variant="outline" size="sm" onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               Cerrar Sesión
-            </Link>
           </Button>
         </header>
         {children}

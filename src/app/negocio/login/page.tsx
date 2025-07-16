@@ -31,7 +31,8 @@ export default function NegocioLogin() {
     try {
       const client = await authenticateClient(username, password);
       if (client) {
-        // In a real app, you would set some session state here, e.g. in a cookie.
+        // Store client session in localStorage
+        localStorage.setItem('business-session', JSON.stringify(client));
         router.push('/negocio/dashboard');
       } else {
         setError('Usuario o contraseña incorrectos.');
