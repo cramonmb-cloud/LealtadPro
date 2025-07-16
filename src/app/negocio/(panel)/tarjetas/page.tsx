@@ -15,6 +15,12 @@ import { getCardsByBusiness, addCardsBatch } from "@/services/loyaltyCardService
 // Hardcoded business ID for this prototype
 const BUSINESS_ID = "business_123";
 
+const statusLabels: Record<LoyaltyCard['status'], string> = {
+    Unassigned: 'Sin Asignar',
+    Assigned: 'Asignada',
+};
+
+
 export default function TarjetasPage() {
     const [cards, setCards] = useState<LoyaltyCard[]>([]);
     const [loading, setLoading] = useState(true);
@@ -156,7 +162,7 @@ export default function TarjetasPage() {
                         </Button>
                     </TableCell>
                     <TableCell>{card.generatedAt.toLocaleString()}</TableCell>
-                    <TableCell>{card.status}</TableCell>
+                    <TableCell>{statusLabels[card.status]}</TableCell>
                     <TableCell className="text-right">
                         <Button variant="outline" size="sm" onClick={() => handlePrint(card)}>
                             <Printer className="mr-2 h-4 w-4" />
