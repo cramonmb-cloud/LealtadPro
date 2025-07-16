@@ -24,6 +24,7 @@ export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCar
     
     const cards = querySnapshot.docs.map(doc => {
         const data = doc.data();
+        // Safely convert timestamp to Date
         const generatedAt = data.generatedAt instanceof Timestamp ? data.generatedAt.toDate() : new Date();
         return {
             id: doc.id,
@@ -32,7 +33,7 @@ export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCar
         } as LoyaltyCard
     });
 
-    // Sort in-memory after fetching
+    // Sort in-memory after fetching to avoid needing a composite index
     return cards.sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime());
 };
 
@@ -48,14 +49,10 @@ export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> 
     const cardDoc = querySnapshot.docs[0];
     const data = cardDoc.data();
     
-    // Safely handle the generatedAt field
-    let generatedAt;
-    if (data.generatedAt && data.generatedAt instanceof Timestamp) {
-        generatedAt = data.generatedAt.toDate();
-    } else {
-        // Fallback for any old data that might not have this field
-        generatedAt = new Date();
-    }
+    // Safely handle the generatedAt field to prevent runtime errors
+    const generatedAt = data.generatedAt instanceof Timestamp
+        ? data.generatedAt.toDate()
+        : new Date();
 
     return {
         id: cardDoc.id,
