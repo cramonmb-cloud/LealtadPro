@@ -27,7 +27,8 @@ export default function AjustesPage() {
   }, []);
 
   if (!mounted) {
-    return null; // or a loading skeleton
+    // Render a skeleton or null to avoid hydration mismatch
+    return null;
   }
 
   return (
@@ -45,7 +46,7 @@ export default function AjustesPage() {
         <CardHeader>
           <CardTitle>Tema de Color</CardTitle>
           <CardDescription>
-            Selecciona la paleta de colores que se aplicará a toda la aplicación, incluyendo los paneles de clientes y las páginas de inicio de sesión.
+            Selecciona la paleta de colores que se aplicará a toda la aplicación.
           </CardDescription>
         </CardHeader>
         <CardContent>
