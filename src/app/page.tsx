@@ -24,10 +24,18 @@ export default function CustomerLogin() {
 
     try {
       const card = await findCardByCode(loginValue);
+      
       if (card) {
-        // In a real app, you would probably set some session state here
-        // to identify the logged-in user.
-        router.push('/cliente/dashboard');
+        // In a real app, you would set some session state here.
+        if (card.status === 'Unassigned') {
+          // First time login, redirect to registration
+          router.push(`/cliente/registro?code=${card.code}`);
+        } else if (card.status === 'Assigned') {
+          // Returning customer, redirect to dashboard
+          router.push('/cliente/dashboard');
+        } else {
+           setError('El estado de esta tarjeta no es válido.');
+        }
       } else {
         setError('El código de tarjeta o celular no es válido.');
       }

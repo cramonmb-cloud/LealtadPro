@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp, orderBy, limit } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, Timestamp, orderBy, limit, doc, updateDoc } from "firebase/firestore";
 
 export interface LoyaltyCard {
   id: string;
@@ -8,6 +8,7 @@ export interface LoyaltyCard {
   businessId: string;
   generatedAt: Date;
   status: 'Unassigned' | 'Assigned';
+  customerId?: string; // Link to the customer document
 }
 
 const loyaltyCardsCollectionRef = collection(db, "loyaltyCards");
@@ -44,14 +45,24 @@ export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> 
         return null;
     }
     
-    const doc = querySnapshot.docs[0];
-    const data = doc.data();
+    const cardDoc = querySnapshot.docs[0];
+    const data = cardDoc.data();
     return {
-        id: doc.id,
+        id: cardDoc.id,
         ...data,
         generatedAt: (data.generatedAt as Timestamp).toDate(),
     } as LoyaltyCard;
 }
+
+// Assign a card to a customer
+export const assignCardToCustomer = async (cardId: string, customerId: string) => {
+    const cardRef = doc(db, "loyaltyCards", cardId);
+    await updateDoc(cardRef, {
+        status: 'Assigned',
+        customerId: customerId
+    });
+};
+
 
 // Add a new card
 export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
@@ -73,7 +84,7 @@ export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
 
 // Add a batch of new cards
 export const addCardsBatch = async (businessId: string, count: number): Promise<LoyaltyCard[]> => {
-    const newCards: Omit<LoyaltyCard, 'id'>[] = [];
+    const newCards: Omit<LoyaltyCard, 'id' | 'customerId'>[] = [];
     for (let i = 0; i < count; i++) {
         newCards.push({
             code: generateRandomCode(),

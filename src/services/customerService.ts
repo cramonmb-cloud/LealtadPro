@@ -1,0 +1,53 @@
+
+import { db } from '@/lib/firebase';
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { findCardByCode, assignCardToCustomer } from './loyaltyCardService';
+
+export interface Customer {
+  id: string;
+  fullName: string;
+  phone: string;
+  loyaltyCardId: string;
+  points: number;
+  createdAt: Date;
+}
+
+export interface NewCustomerData {
+    fullName: string;
+    phone: string;
+    cardCode: string;
+}
+
+const customersCollectionRef = collection(db, "customers");
+
+export const createCustomerAndAssignCard = async (customerData: NewCustomerData) => {
+    const { fullName, phone, cardCode } = customerData;
+
+    // 1. Find the loyalty card by its code
+    const card = await findCardByCode(cardCode);
+    if (!card) {
+        throw new Error("El código de la tarjeta de fidelidad no es válido.");
+    }
+    if (card.status !== 'Unassigned') {
+        throw new Error("Esta tarjeta de fidelidad ya ha sido registrada.");
+    }
+
+    // 2. Create the new customer document
+    const newCustomerDoc = {
+        fullName,
+        phone,
+        loyaltyCardId: card.id,
+        points: 0, // Initial points
+        createdAt: serverTimestamp(),
+    };
+    
+    const customerDocRef = await addDoc(customersCollectionRef, newCustomerDoc);
+
+    // 3. Update the loyalty card to link it to the new customer and change its status
+    await assignCardToCustomer(card.id, customerDocRef.id);
+
+    return {
+        customerId: customerDocRef.id,
+        cardId: card.id,
+    };
+};
