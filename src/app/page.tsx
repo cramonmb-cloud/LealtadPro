@@ -34,6 +34,7 @@ export default function CustomerLogin() {
           router.push(`/cliente/registro?code=${card.code}`);
         } else if (card.status === 'Assigned') {
           // Returning customer, redirect to dashboard
+          // Note: In a real app, you would create a session for the customer here.
           router.push('/cliente/dashboard');
         } else {
            setError('El estado de esta tarjeta no es válido.');
