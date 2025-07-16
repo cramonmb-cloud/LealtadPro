@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp, orderBy, limit, doc, updateDoc, writeBatch } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, Timestamp, limit, doc, updateDoc, writeBatch } from "firebase/firestore";
 
 export interface LoyaltyCard {
   id: string;
