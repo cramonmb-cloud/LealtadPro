@@ -3,7 +3,7 @@
 
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Shield, Settings, Users } from "lucide-react";
+import { Shield, Settings, Users, LayoutDashboard } from "lucide-react";
 
 export default function AdminLayout({
   children,
@@ -26,7 +26,7 @@ export default function AdminLayout({
         <SidebarMenu>
            <SidebarMenuItem>
             <SidebarMenuButton href="/admin/dashboard" tooltip="Dashboard" isActive={pathname === '/admin/dashboard'}>
-              <Users />
+              <LayoutDashboard />
               Dashboard
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -37,7 +37,7 @@ export default function AdminLayout({
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton href="#" tooltip="Ajustes">
+            <SidebarMenuButton href="/admin/ajustes" tooltip="Ajustes" isActive={pathname === '/admin/ajustes'}>
               <Settings />
               Ajustes
             </SidebarMenuButton>
