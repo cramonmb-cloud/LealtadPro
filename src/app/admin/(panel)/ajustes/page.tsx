@@ -21,7 +21,7 @@ export default function AjustesPage() {
   const { theme, setTheme } = useTheme();
 
   // We wait until the theme is resolved on the client before rendering the component
-  // to prevent hydration mismatch.
+  // to prevent hydration mismatch. This is the simplest and most reliable way.
   if (!theme) {
     return null; 
   }
