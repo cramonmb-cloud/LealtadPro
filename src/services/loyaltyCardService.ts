@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp, orderBy } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, Timestamp, orderBy, limit } from "firebase/firestore";
 
 export interface LoyaltyCard {
   id: string;
@@ -13,6 +13,7 @@ export interface LoyaltyCard {
 const loyaltyCardsCollectionRef = collection(db, "loyaltyCards");
 
 function generateRandomCode(): string {
+    // Generates a 6-digit code
     return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
@@ -33,6 +34,24 @@ export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCar
         } as LoyaltyCard
     });
 };
+
+// Find a card by its unique code
+export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> => {
+    const q = query(loyaltyCardsCollectionRef, where("code", "==", code), limit(1));
+    const querySnapshot = await getDocs(q);
+    
+    if (querySnapshot.empty) {
+        return null;
+    }
+    
+    const doc = querySnapshot.docs[0];
+    const data = doc.data();
+    return {
+        id: doc.id,
+        ...data,
+        generatedAt: (data.generatedAt as Timestamp).toDate(),
+    } as LoyaltyCard;
+}
 
 // Add a new card
 export const addCard = async (businessId: string): Promise<LoyaltyCard> => {

@@ -1,3 +1,4 @@
+
 "use client"
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -5,17 +6,36 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Award, Shield } from 'lucide-react';
+import { Award, Shield, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { findCardByCode } from '@/services/loyaltyCardService';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function CustomerLogin() {
   const [loginValue, setLoginValue] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const router = useRouter();
 
-  const handleLogin = () => {
-    // For this prototype, any value will log the user in.
-    if (loginValue) {
-      router.push('/cliente/dashboard');
+  const handleLogin = async () => {
+    if (!loginValue) return;
+    setLoading(true);
+    setError('');
+
+    try {
+      const card = await findCardByCode(loginValue);
+      if (card) {
+        // In a real app, you would probably set some session state here
+        // to identify the logged-in user.
+        router.push('/cliente/dashboard');
+      } else {
+        setError('El código de tarjeta o celular no es válido.');
+      }
+    } catch (err) {
+      console.error("Login error:", err);
+      setError('Ocurrió un error al intentar iniciar sesión. Por favor, intenta de nuevo.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -35,21 +55,33 @@ export default function CustomerLogin() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
+           {error && (
+             <Alert variant="destructive">
+               <AlertTitle>Error de Acceso</AlertTitle>
+               <AlertDescription>
+                 {error}
+               </AlertDescription>
+             </Alert>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="customer-id">Código o Celular</Label>
             <Input 
               id="customer-id" 
               type="text" 
-              placeholder="Ej: 123456789" 
+              placeholder="Ej: 123456" 
               required 
               value={loginValue}
               onChange={(e) => setLoginValue(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
+              onKeyPress={(e) => e.key === 'Enter' && !loading && handleLogin()}
+              disabled={loading}
             />
           </div>
         </CardContent>
         <CardFooter>
-          <Button className="w-full" onClick={handleLogin} disabled={!loginValue}>Ingresar</Button>
+          <Button className="w-full" onClick={handleLogin} disabled={!loginValue || loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Ingresar
+          </Button>
         </CardFooter>
       </Card>
       <p className="mt-6 text-sm text-muted-foreground">
