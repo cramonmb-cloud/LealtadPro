@@ -72,19 +72,27 @@ export const deleteClient = async (id: string) => {
 
 // Authenticate a client by user and password
 export const authenticateClient = async (user: string, password: string): Promise<Client | null> => {
+    // Firestore requires a composite index for queries with multiple 'where' clauses on different fields.
+    // To avoid this, we query by username first, then verify the password in the application.
     const q = query(
         clientsCollectionRef, 
         where("user", "==", user),
-        where("password", "==", password),
         limit(1)
     );
 
     const querySnapshot = await getDocs(q);
 
     if (querySnapshot.empty) {
-        return null; // No matching user/password combination
+        return null; // User not found
     }
 
     const clientDoc = querySnapshot.docs[0];
-    return { id: clientDoc.id, ...clientDoc.data() } as Client;
+    const clientData = clientDoc.data() as Omit<Client, 'id'>;
+
+    // Now, compare the password
+    if (clientData.password === password) {
+        return { id: clientDoc.id, ...clientData } as Client;
+    }
+
+    return null; // Password does not match
 };
