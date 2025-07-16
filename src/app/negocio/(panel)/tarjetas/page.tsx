@@ -1,62 +1,63 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Printer, Download, Copy, Check } from "lucide-react";
+import { PlusCircle, Printer, Download, Copy, Check, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import type { LoyaltyCard } from "@/services/loyaltyCardService";
+import { getCardsByBusiness, addCardsBatch } from "@/services/loyaltyCardService";
 
-interface LoyaltyCard {
-  id: string;
-  code: string;
-  generatedAt: Date;
-  status: 'Unassigned' | 'Assigned';
-}
-
-function generateRandomCode(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-}
+// Hardcoded business ID for this prototype
+const BUSINESS_ID = "business_123";
 
 export default function TarjetasPage() {
     const [cards, setCards] = useState<LoyaltyCard[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [generating, setGenerating] = useState(false);
     const [batchSize, setBatchSize] = useState(5);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
     const { toast } = useToast();
 
-    const handleGenerateOne = () => {
-        const newCard: LoyaltyCard = {
-            id: self.crypto.randomUUID(),
-            code: generateRandomCode(),
-            generatedAt: new Date(),
-            status: 'Unassigned',
-        };
-        setCards(prev => [newCard, ...prev]);
-        toast({ title: "Tarjeta Generada", description: `Se ha creado la tarjeta con el código ${newCard.code}.` });
-    };
-
-    const handleGenerateBatch = () => {
-        const newCards: LoyaltyCard[] = [];
-        for (let i = 0; i < batchSize; i++) {
-            newCards.push({
-                id: self.crypto.randomUUID(),
-                code: generateRandomCode(),
-                generatedAt: new Date(),
-                status: 'Unassigned',
-            });
+    useEffect(() => {
+      const fetchCards = async () => {
+        setLoading(true);
+        try {
+          const fetchedCards = await getCardsByBusiness(BUSINESS_ID);
+          setCards(fetchedCards);
+        } catch (error) {
+          console.error("Error fetching cards:", error);
+          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar las tarjetas." });
+        } finally {
+          setLoading(false);
         }
-        setCards(prev => [...newCards, ...prev]);
-        toast({ title: "Lote Generado", description: `Se han creado ${batchSize} nuevas tarjetas.` });
+      };
+      fetchCards();
+    }, [toast]);
+
+    const handleGenerate = async (count: number) => {
+      setGenerating(true);
+      try {
+          const newCards = await addCardsBatch(BUSINESS_ID, count);
+          setCards(prev => [...newCards, ...prev].sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime()));
+          toast({ title: count > 1 ? "Lote Generado" : "Tarjeta Generada", description: `Se han creado ${count} nuevas tarjetas.` });
+      } catch (error) {
+           console.error("Error generating cards:", error);
+           toast({ variant: "destructive", title: "Error", description: "No se pudieron generar las tarjetas." });
+      } finally {
+          setGenerating(false);
+      }
     };
 
-    const handlePrint = (code?: string) => {
-        // In a real app, this would open a print dialog with a formatted view of the card(s)
-        const codesToPrint = code ? [code] : cards.map(c => c.code);
-        alert(`Simulando impresión para tarjetas:\n${codesToPrint.join('\n')}`);
-        console.log("Printing cards:", codesToPrint);
+    const handlePrint = (card?: LoyaltyCard) => {
+        // In a real app, this would trigger a PDF generation library.
+        const codesToPrint = card ? [card.code] : cards.map(c => c.code);
+        alert(`Simulando generación de PDF para tarjetas:\n${codesToPrint.join('\n')}`);
+        console.log("Printing cards to PDF:", codesToPrint);
     };
 
     const handleCopyCode = (code: string) => {
@@ -82,8 +83,8 @@ export default function TarjetasPage() {
                     <CardDescription>Crea tarjetas de fidelidad una por una o en lotes.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <Button onClick={handleGenerateOne} className="w-full">
-                        <PlusCircle className="mr-2 h-4 w-4" />
+                    <Button onClick={() => handleGenerate(1)} className="w-full" disabled={generating}>
+                        {generating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Generar 1 Nueva Tarjeta
                     </Button>
 
@@ -94,13 +95,13 @@ export default function TarjetasPage() {
                                 id="batch-size"
                                 type="number"
                                 value={batchSize}
-                                onChange={(e) => setBatchSize(Math.max(1, Math.min(10, Number(e.target.value))))}
+                                onChange={(e) => setBatchSize(Math.max(1, Math.min(50, Number(e.target.value))))}
                                 min="1"
-                                max="10"
+                                max="50"
                             />
                         </div>
-                        <Button onClick={handleGenerateBatch} variant="secondary">
-                            <Download className="mr-2 h-4 w-4" />
+                        <Button onClick={() => handleGenerate(batchSize)} variant="secondary" disabled={generating}>
+                           {generating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                             Generar Lote
                         </Button>
                     </div>
@@ -109,7 +110,7 @@ export default function TarjetasPage() {
             <Card>
                  <CardHeader>
                     <CardTitle>Imprimir Tarjetas</CardTitle>
-                    <CardDescription>Imprime todas las tarjetas generadas en esta sesión.</CardDescription>
+                    <CardDescription>Genera un PDF para imprimir las tarjetas generadas.</CardDescription>
                 </CardHeader>
                 <CardContent>
                      <Button onClick={() => handlePrint()} disabled={cards.length === 0} className="w-full">
@@ -122,9 +123,9 @@ export default function TarjetasPage() {
 
         <Card>
             <CardHeader>
-            <CardTitle>Tarjetas Generadas Recientemente</CardTitle>
+            <CardTitle>Tarjetas Generadas</CardTitle>
             <CardDescription>
-                Aquí puedes ver las tarjetas que has generado en esta sesión.
+                Aquí puedes ver todas las tarjetas que has generado para tu negocio.
             </CardDescription>
             </CardHeader>
             <CardContent>
@@ -138,7 +139,15 @@ export default function TarjetasPage() {
                 </TableRow>
                 </TableHeader>
                 <TableBody>
-                {cards.length > 0 ? cards.map((card) => (
+                {loading ? (
+                    <TableRow>
+                        <TableCell colSpan={4} className="text-center h-24">
+                           <div className="flex justify-center items-center gap-2">
+                             <Loader2 className="h-6 w-6 animate-spin" /> Cargando tarjetas...
+                           </div>
+                        </TableCell>
+                    </TableRow>
+                ) : cards.length > 0 ? cards.map((card) => (
                     <TableRow key={card.id}>
                     <TableCell className="font-mono flex items-center gap-2">
                         {card.code}
@@ -149,7 +158,7 @@ export default function TarjetasPage() {
                     <TableCell>{card.generatedAt.toLocaleString()}</TableCell>
                     <TableCell>{card.status}</TableCell>
                     <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => handlePrint(card.code)}>
+                        <Button variant="outline" size="sm" onClick={() => handlePrint(card)}>
                             <Printer className="mr-2 h-4 w-4" />
                             Imprimir
                         </Button>
