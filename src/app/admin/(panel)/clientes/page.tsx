@@ -69,7 +69,9 @@ export default function AdminClientesPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem>Ver Panel</DropdownMenuItem>
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                           <Link href={`/admin/clientes/${client.id}/editar`}>Editar</Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem className="text-red-600">Desactivar</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
