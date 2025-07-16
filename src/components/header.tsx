@@ -1,4 +1,6 @@
-import { Award } from 'lucide-react';
+import { Award, LogOut } from 'lucide-react';
+import { Button } from './ui/button';
+import Link from 'next/link';
 
 export function Header() {
   return (
@@ -10,6 +12,12 @@ export function Header() {
             Fidelidad App
           </h1>
         </div>
+         <Button variant="ghost" asChild>
+          <Link href="/">
+            <LogOut className="mr-2 h-4 w-4" />
+            Cerrar Sesión
+          </Link>
+        </Button>
       </div>
     </header>
   );
