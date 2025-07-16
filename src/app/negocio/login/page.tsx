@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -6,23 +7,40 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Building } from 'lucide-react';
+import { Building, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { authenticateClient } from '@/services/clientService';
 
 export default function NegocioLogin() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setError('');
-    // For this prototype, any non-empty values will log the user in.
-    // In a real app, you'd verify against the data saved by the super admin.
-    if (username && password) {
-      router.push('/negocio/dashboard');
-    } else {
+    setLoading(true);
+
+    if (!username || !password) {
       setError('Por favor, ingresa tu usuario y contraseña.');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const client = await authenticateClient(username, password);
+      if (client) {
+        // In a real app, you would set some session state here, e.g. in a cookie.
+        router.push('/negocio/dashboard');
+      } else {
+        setError('Usuario o contraseña incorrectos.');
+      }
+    } catch (err) {
+      console.error("Login error:", err);
+      setError('Ocurrió un error al intentar iniciar sesión.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -59,6 +77,7 @@ export default function NegocioLogin() {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              disabled={loading}
             />
           </div>
           <div className="grid gap-2">
@@ -69,12 +88,14 @@ export default function NegocioLogin() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
+              onKeyPress={(e) => e.key === 'Enter' && !loading && handleLogin()}
+              disabled={loading}
             />
           </div>
         </CardContent>
         <CardFooter>
-          <Button className="w-full" onClick={handleLogin}>
+          <Button className="w-full" onClick={handleLogin} disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Ingresar
           </Button>
         </CardFooter>

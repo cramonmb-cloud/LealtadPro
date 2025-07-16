@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, query } from "firebase/firestore";
+import { collection, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, query, where, limit } from "firebase/firestore";
 
 // Define the Client type based on your data structure
 export interface Client {
@@ -11,7 +11,7 @@ export interface Client {
   phone: string;
   user: string;
   status: 'active' | 'inactive';
-  // Optional password field for creation, but shouldn't be stored directly
+  // Password is required for creation and authentication
   password?: string;
 }
 
@@ -41,24 +41,19 @@ export const getClient = async (id: string): Promise<Client | null> => {
 };
 
 // Add a new client
-// Note: In a real app, handle password securely (e.g., using Firebase Auth)
+// NOTE: In a production app, passwords should ALWAYS be hashed before storing.
+// For this prototype, we're storing them as-is to enable the login flow.
 export const addClient = async (clientData: Omit<Client, 'id'>) => {
-    // We should not store the password in Firestore.
-    // This is where you would integrate with Firebase Auth to create a user.
-    // For this example, we'll just remove it before saving.
-    const { password, ...dataToStore } = clientData;
-    
-    const docRef = await addDoc(clientsCollectionRef, dataToStore);
+    const docRef = await addDoc(clientsCollectionRef, clientData);
     return docRef.id;
 };
 
 // Update a client
 export const updateClient = async (id: string, updates: Partial<Omit<Client, 'id'>>) => {
     const clientDoc = doc(db, "clients", id);
-    // Again, handle password update via Firebase Auth if it's provided
-    if (updates.password) {
-      console.warn("Password update should be handled via Firebase Auth. Ignoring password field for Firestore update.");
-      delete updates.password;
+    // If password is being updated, it should also be hashed in a real app.
+    if (updates.password === '' || updates.password === null || updates.password === undefined) {
+      delete updates.password; // Don't save an empty password
     }
     await updateDoc(clientDoc, updates);
 };
@@ -69,10 +64,27 @@ export const updateClientStatus = async (id: string, status: 'active' | 'inactiv
     await updateDoc(clientDoc, { status });
 };
 
-
 // Delete a client
 export const deleteClient = async (id: string) => {
     const clientDoc = doc(db, "clients", id);
     await deleteDoc(clientDoc);
-    // You should also delete the corresponding user from Firebase Auth here.
+};
+
+// Authenticate a client by user and password
+export const authenticateClient = async (user: string, password: string): Promise<Client | null> => {
+    const q = query(
+        clientsCollectionRef, 
+        where("user", "==", user),
+        where("password", "==", password),
+        limit(1)
+    );
+
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return null; // No matching user/password combination
+    }
+
+    const clientDoc = querySnapshot.docs[0];
+    return { id: clientDoc.id, ...clientDoc.data() } as Client;
 };
