@@ -20,8 +20,6 @@ function generateRandomCode(): string {
 
 // Get all cards for a specific business, ordered by most recent
 export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCard[]> => {
-    // A query with a `where` filter and an `orderBy` on a different field requires a composite index.
-    // To avoid this requirement, we query first and then sort the results in the application.
     const q = query(
         loyaltyCardsCollectionRef, 
         where("businessId", "==", businessId)
@@ -31,7 +29,6 @@ export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCar
     
     const cards = querySnapshot.docs.map(doc => {
         const data = doc.data();
-        // Ensure generatedAt exists and is a Timestamp before converting
         const generatedAt = data.generatedAt instanceof Timestamp ? data.generatedAt.toDate() : new Date();
         return {
             id: doc.id,
@@ -40,7 +37,6 @@ export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCar
         } as LoyaltyCard
     });
 
-    // Sort the cards by date in descending order (most recent first)
     return cards.sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime());
 };
 
@@ -55,10 +51,14 @@ export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> 
     
     const cardDoc = querySnapshot.docs[0];
     const data = cardDoc.data();
+    
+    // Safely handle the generatedAt field
+    const generatedAt = data.generatedAt instanceof Timestamp ? data.generatedAt.toDate() : new Date();
+
     return {
         id: cardDoc.id,
         ...data,
-        generatedAt: (data.generatedAt as Timestamp).toDate(),
+        generatedAt,
     } as LoyaltyCard;
 }
 
