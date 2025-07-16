@@ -1,3 +1,7 @@
+
+"use client";
+
+import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { Shield, Settings, Users } from "lucide-react";
 
@@ -6,6 +10,8 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -18,8 +24,14 @@ export default function AdminLayout({
           </div>
         </SidebarHeader>
         <SidebarMenu>
+           <SidebarMenuItem>
+            <SidebarMenuButton href="/admin/dashboard" tooltip="Dashboard" isActive={pathname === '/admin/dashboard'}>
+              <Users />
+              Dashboard
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton href="/admin/dashboard" tooltip="Clientes" isActive={true}>
+            <SidebarMenuButton href="/admin/clientes" tooltip="Clientes" isActive={pathname.startsWith('/admin/clientes')}>
               <Users />
               Admin Clientes
             </SidebarMenuButton>
@@ -35,7 +47,7 @@ export default function AdminLayout({
       <SidebarInset>
         <header className="flex items-center justify-between p-4 border-b">
             <SidebarTrigger />
-            <h1 className="text-xl font-semibold">Panel de Administrador</h1>
+            <h1 className="text-xl font-semibold">Panel de Super Administrador</h1>
         </header>
         {children}
       </SidebarInset>

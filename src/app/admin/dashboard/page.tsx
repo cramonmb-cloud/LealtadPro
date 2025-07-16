@@ -1,14 +1,29 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Gift, Star, UserPlus } from "lucide-react";
+import { Users, Gift, Star, UserPlus, Building } from "lucide-react";
 
 export default function AdminDashboard() {
   return (
       <main className="flex-grow p-4 md:p-8">
+        <h2 className="text-2xl font-bold mb-6">Métricas Globales</h2>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Total Clientes
+                Clientes Activos
+              </CardTitle>
+              <Building className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">12</div>
+              <p className="text-xs text-muted-foreground">
+                +2 este mes
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Total Miembros Fidelidad
               </CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -21,9 +36,7 @@ export default function AdminDashboard() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Recompensas Canjeadas
-              </CardTitle>
+              <CardTitle className="text-sm font-medium">Recompensas Canjeadas</CardTitle>
                <Gift className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -33,7 +46,7 @@ export default function AdminDashboard() {
               </p>
             </CardContent>
           </Card>
-          <Card>
+           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Puntos Emitidos</CardTitle>
                <Star className="h-4 w-4 text-muted-foreground" />
@@ -45,26 +58,14 @@ export default function AdminDashboard() {
               </p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Nuevos Miembros (Hoy)</CardTitle>
-               <UserPlus className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">+45</div>
-              <p className="text-xs text-muted-foreground">
-                ayer fueron 30
-              </p>
-            </CardContent>
-          </Card>
         </div>
         <div className="mt-8">
             <Card>
                 <CardHeader>
-                    <CardTitle>Actividad Reciente</CardTitle>
+                    <CardTitle>Actividad Reciente Global</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p>Aquí se mostrará una tabla o lista de la actividad reciente de los usuarios.</p>
+                    <p>Aquí se mostrará una tabla o lista de la actividad reciente de todos los clientes.</p>
                 </CardContent>
             </Card>
         </div>
