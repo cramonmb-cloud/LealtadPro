@@ -18,15 +18,17 @@ export default function CustomerLogin() {
   const router = useRouter();
 
   const handleLogin = async () => {
-    if (!loginValue) return;
+    if (!loginValue.trim()) {
+      setError('Por favor, ingresa un código o celular.');
+      return;
+    }
     setLoading(true);
     setError('');
 
     try {
-      const card = await findCardByCode(loginValue);
+      const card = await findCardByCode(loginValue.trim());
       
       if (card) {
-        // In a real app, you would set some session state here.
         if (card.status === 'Unassigned') {
           // First time login, redirect to registration
           router.push(`/cliente/registro?code=${card.code}`);
