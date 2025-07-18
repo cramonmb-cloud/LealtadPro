@@ -4,18 +4,24 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, MoreHorizontal, Eye } from "lucide-react";
+import { Loader2, Eye, Calendar, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import type { Customer } from "@/services/customerService";
-import { getAssignedCustomersByBusiness } from "@/services/customerService";
+import type { Customer, PointTransaction } from "@/services/customerService";
+import { getAssignedCustomersByBusiness, getPointTransactionsForCustomer } from "@/services/customerService";
+import { Badge } from "@/components/ui/badge";
 
 export default function ClientesPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [businessId, setBusinessId] = useState<string | null>(null);
   const { toast } = useToast();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [history, setHistory] = useState<PointTransaction[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   useEffect(() => {
     const session = localStorage.getItem('business-session');
@@ -47,9 +53,19 @@ export default function ClientesPage() {
     fetchCustomers();
   }, [businessId, toast]);
 
-  const handleViewHistory = (customerId: string) => {
-    // Placeholder for future implementation
-    toast({ title: "Próximamente", description: "El historial detallado de visitas estará disponible pronto." });
+  const handleViewHistory = async (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setIsModalOpen(true);
+    setLoadingHistory(true);
+    try {
+      const customerHistory = await getPointTransactionsForCustomer(customer.id);
+      setHistory(customerHistory);
+    } catch (error) {
+      console.error("Error fetching history:", error);
+      toast({ variant: "destructive", title: "Error", description: "No se pudo cargar el historial del cliente." });
+    } finally {
+      setLoadingHistory(false);
+    }
   };
 
   return (
@@ -61,7 +77,7 @@ export default function ClientesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Miembros Registrados</CardTitle>
+          <CardTitle>Clientes Registrados</CardTitle>
           <CardDescription>
             Estos son los clientes que han activado una tarjeta de fidelidad.
           </CardDescription>
@@ -99,20 +115,10 @@ export default function ClientesPage() {
                     <TableCell>{customer.points.toLocaleString()}</TableCell>
                     <TableCell>{customer.createdAt.toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleViewHistory(customer.id)}>
-                            <Eye className="mr-2 h-4 w-4" />
-                            Ver Historial
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                       <Button variant="outline" size="sm" onClick={() => handleViewHistory(customer)}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          Ver Historial
+                       </Button>
                     </TableCell>
                   </TableRow>
                 ))
@@ -121,6 +127,56 @@ export default function ClientesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Historial de {selectedCustomer?.fullName}</DialogTitle>
+            <DialogDescription>
+              Aquí se muestran todas las transacciones de puntos para este cliente.
+              <br />
+              Código de Tarjeta: <Badge variant="secondary">{selectedCustomer?.loyaltyCardCode}</Badge>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4 max-h-80 overflow-y-auto">
+            {loadingHistory ? (
+              <div className="flex justify-center items-center h-24">
+                <Loader2 className="h-6 w-6 animate-spin" />
+              </div>
+            ) : history.length === 0 ? (
+              <p className="text-center text-muted-foreground">No hay transacciones registradas.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Puntos</TableHead>
+                    <TableHead>Fecha</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {history.map((tx) => (
+                    <TableRow key={tx.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                           <Star className="h-4 w-4 text-yellow-400" />
+                           <span className="font-medium">+{tx.pointsAdded}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                         <div className="flex items-center gap-2">
+                           <Calendar className="h-4 w-4 text-muted-foreground" />
+                           <span>{tx.timestamp.toLocaleString()}</span>
+                         </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
+
