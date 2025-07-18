@@ -112,16 +112,20 @@ export default function TarjetasView() {
         }
     };
 
-    const handleExport = (filter: 'all' | 'assigned' | 'unassigned') => {
-        let dataToExport: LoyaltyCard[] = [];
-
-        if (filter === 'all') {
-            dataToExport = cards;
-        } else if (filter === 'assigned') {
-            dataToExport = cards.filter(card => card.status === 'Assigned');
-        } else if (filter === 'unassigned') {
-            dataToExport = cards.filter(card => card.status === 'Unassigned');
+    const getFilteredCards = (filter: 'all' | 'assigned' | 'unassigned') => {
+        switch (filter) {
+            case 'assigned':
+                return cards.filter(card => card.status === 'Assigned');
+            case 'unassigned':
+                return cards.filter(card => card.status === 'Unassigned');
+            case 'all':
+            default:
+                return cards;
         }
+    };
+
+    const handleExport = (filter: 'all' | 'assigned' | 'unassigned') => {
+        const dataToExport = getFilteredCards(filter);
         
         if (dataToExport.length === 0) {
             toast({ title: "Sin Datos", description: "No hay tarjetas que coincidan con el filtro para exportar." });
@@ -139,23 +143,23 @@ export default function TarjetasView() {
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Tarjetas de Fidelidad");
 
-        // Set column widths
         worksheet['!cols'] = [
-            { wch: 15 }, // Código
-            { wch: 15 }, // Estado
-            { wch: 25 }, // Fecha de Generación
-            { wch: 30 }, // ID Cliente
+            { wch: 15 }, { wch: 15 }, { wch: 25 }, { wch: 30 },
         ];
 
         XLSX.writeFile(workbook, `Tarjetas_Fidelidad_${filter}_${new Date().toISOString().split('T')[0]}.xlsx`);
-
         toast({ title: "Exportación Exitosa", description: `Se han exportado ${dataToExport.length} tarjetas.` });
     };
 
-    const handlePrint = (card?: LoyaltyCard) => {
-        const codesToPrint = card ? [card.code] : cards.map(c => c.code);
-        alert(`Simulando generación de PDF para tarjetas:\n${codesToPrint.join('\n')}`);
-        console.log("Printing cards to PDF:", codesToPrint);
+    const handlePrint = (filter: 'all' | 'assigned' | 'unassigned') => {
+        const codesToPrint = getFilteredCards(filter).map(c => c.code);
+        if (codesToPrint.length === 0) {
+            toast({ title: "Sin Datos", description: "No hay tarjetas para imprimir con ese filtro." });
+            return;
+        }
+        
+        const url = `/negocio/imprimir-tarjetas?codes=${codesToPrint.join(',')}`;
+        window.open(url, '_blank');
     };
 
     const handleCopyCode = (code: string) => {
@@ -227,22 +231,36 @@ export default function TarjetasView() {
                                 <DropdownMenuPortal>
                                 <DropdownMenuSubContent>
                                     <DropdownMenuItem onClick={() => handleExport('all')}>
-                                        Exportar Todas ({cards.length})
+                                        Todas ({getFilteredCards('all').length})
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleExport('assigned')}>
-                                        Exportar Asignadas ({cards.filter(c => c.status === 'Assigned').length})
+                                        Asignadas ({getFilteredCards('assigned').length})
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleExport('unassigned')}>
-                                        Exportar Sin Asignar ({cards.filter(c => c.status === 'Unassigned').length})
+                                        Sin Asignar ({getFilteredCards('unassigned').length})
                                     </DropdownMenuItem>
                                 </DropdownMenuSubContent>
                                 </DropdownMenuPortal>
                             </DropdownMenuSub>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => handlePrint()}>
-                                <Printer className="mr-2 h-4 w-4" />
-                                Imprimir Todas ({cards.length})
-                            </DropdownMenuItem>
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>
+                                    <Printer className="mr-2 h-4 w-4" />
+                                    <span>Imprimir a PDF</span>
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuPortal>
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => handlePrint('all')}>
+                                        Todas ({getFilteredCards('all').length})
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handlePrint('assigned')}>
+                                        Asignadas ({getFilteredCards('assigned').length})
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handlePrint('unassigned')}>
+                                         Sin Asignar ({getFilteredCards('unassigned').length})
+                                    </DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                                </DropdownMenuPortal>
+                            </DropdownMenuSub>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </CardContent>
@@ -294,7 +312,7 @@ export default function TarjetasView() {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handlePrint(card)}>
+                                <DropdownMenuItem onClick={() => handlePrint('all')}>
                                     <Printer className="mr-2 h-4 w-4" />
                                     Imprimir
                                 </DropdownMenuItem>
