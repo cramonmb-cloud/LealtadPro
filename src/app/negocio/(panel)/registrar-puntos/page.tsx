@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, User, Star, ScanLine, X, Search, Award, Video, VideoOff } from 'lucide-react';
+import { Loader2, User, Star, ScanLine, X, Search, Award, VideoOff, Camera } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
@@ -25,23 +25,52 @@ export default function RegistrarPuntosPage() {
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
     const [isPaused, setIsPaused] = useState(false);
+    const [hasCameraPermission, setHasCameraPermission] = useState(true); // Assume true initially
 
-    const { ref, stream } = useZxing({
-        onResult(result) {
+    const { ref } = useZxing({
+        onDecodeResult(result) {
+            if (isPaused) return;
             findCustomer(result.getText());
             setIsPaused(true);
         },
         paused: isPaused,
     });
-    
-    // Stop camera stream when component unmounts
+
     useEffect(() => {
-        return () => {
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
+        const getCameraPermission = async () => {
+          try {
+            // Check for mediaDevices support
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                console.error('Camera not supported.');
+                setHasCameraPermission(false);
+                return;
             }
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            setHasCameraPermission(true);
+            // We don't need to manually assign stream to ref with react-zxing
+            // but we need to stop it when done.
+            if (ref.current) {
+                ref.current.srcObject = stream;
+            }
+          } catch (error) {
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+          }
+        };
+
+        if (activeTab === 'qr') {
+             getCameraPermission();
         }
-    }, [stream]);
+
+        // Cleanup function to stop camera when component unmounts or tab changes
+        return () => {
+            if (ref.current && ref.current.srcObject) {
+                const stream = ref.current.srcObject as MediaStream;
+                stream.getTracks().forEach(track => track.stop());
+                ref.current.srcObject = null;
+            }
+        };
+    }, [activeTab, ref]);
 
 
     const findCustomer = async (identifier: string) => {
@@ -112,16 +141,16 @@ export default function RegistrarPuntosPage() {
     };
 
     const CameraView = () => (
-        <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted">
+        <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
             <video ref={ref} className="w-full h-full object-cover"/>
-             {!stream && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
-                    <VideoOff className="h-10 w-10 mb-2"/>
-                    <p className="font-semibold">Cámara no disponible</p>
-                    <p className="text-sm text-center px-4">Por favor, permite el acceso a la cámara en tu navegador.</p>
+            <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
+             {!hasCameraPermission && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white p-4 text-center">
+                    <Camera className="h-10 w-10 mb-2 text-destructive"/>
+                    <p className="font-semibold text-lg">Cámara no disponible</p>
+                    <p className="text-sm">Por favor, permite el acceso a la cámara en tu navegador para usar el escáner QR.</p>
                 </div>
             )}
-            <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
         </div>
     )
 
