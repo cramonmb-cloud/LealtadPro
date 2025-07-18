@@ -4,39 +4,32 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar } from "lucide-react";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense, lazy } from "react";
 import { getRecentTransactionsForBusiness, type EnrichedTransaction } from "@/services/customerService";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
-const quickAccessItems = [
-  {
-    title: "Registrar Puntos",
-    description: "Escanea QR o busca clientes.",
-    href: "/negocio/registrar-puntos",
-    icon: ScanLine,
-  },
-  {
-    title: "Clientes",
-    description: "Ver historial y miembros.",
-    href: "/negocio/clientes",
-    icon: Users,
-  },
-  {
-    title: "Tarjetas",
-    description: "Genera y gestiona tarjetas.",
-    href: "/negocio/tarjetas",
-    icon: CreditCard,
-  },
-  {
-    title: "Ajustes",
-    description: "Configura la apariencia.",
-    href: "/negocio/ajustes",
-    icon: Settings,
-  },
-];
+// Lazy load components for the modal
+const RegistrarPuntosView = lazy(() => import('@/components/business/registrar-puntos-view'));
+const ClientesView = lazy(() => import('@/components/business/clientes-view'));
+const TarjetasView = lazy(() => import('@/components/business/tarjetas-view'));
+const AjustesView = lazy(() => import('@/components/business/ajustes-view'));
+
+
+type ModalContent = {
+  component: React.ComponentType,
+  title: string,
+  description: string,
+  id: string,
+};
 
 export default function BusinessDashboard() {
   const [recentActivity, setRecentActivity] = useState<EnrichedTransaction[]>([]);
   const [loadingActivity, setLoadingActivity] = useState(true);
+  
+  const [modalContent, setModalContent] = useState<ModalContent | null>(null);
+  
+  // This state will be passed to the layout to highlight the correct menu item
+  const [activeView, setActiveView] = useState<string>('dashboard');
 
   useEffect(() => {
     const fetchActivity = async () => {
@@ -58,13 +51,63 @@ export default function BusinessDashboard() {
     fetchActivity();
   }, []);
 
+  const quickAccessItems = [
+    {
+      id: 'registrar-puntos',
+      title: "Registrar Puntos",
+      description: "Escanea QR o busca clientes.",
+      icon: ScanLine,
+      component: RegistrarPuntosView,
+    },
+    {
+      id: 'clientes',
+      title: "Clientes",
+      description: "Ver historial y miembros.",
+      icon: Users,
+      component: ClientesView,
+    },
+    {
+      id: 'tarjetas',
+      title: "Tarjetas",
+      description: "Genera y gestiona tarjetas.",
+      icon: CreditCard,
+      component: TarjetasView,
+    },
+    {
+      id: 'ajustes',
+      title: "Ajustes",
+      description: "Configura la apariencia.",
+      icon: Settings,
+      component: AjustesView,
+    },
+  ];
+
+  const handleCardClick = (item: (typeof quickAccessItems)[0]) => {
+    setModalContent({
+      component: item.component,
+      title: item.title,
+      description: item.description,
+      id: item.id
+    });
+    // This is passed to the parent layout through a data attribute
+    // to highlight the correct sidebar item
+    const root = document.documentElement;
+    root.setAttribute('data-active-view', `/negocio/${item.id}`);
+  };
+
+  const handleModalClose = () => {
+    setModalContent(null);
+    const root = document.documentElement;
+    root.setAttribute('data-active-view', '/negocio/dashboard');
+  }
+
   return (
       <main className="flex-grow p-4 md:p-8 space-y-8">
          <div>
           <h2 className="text-2xl font-bold mb-4">Acceso Rápido</h2>
           <div className="grid gap-6 grid-cols-2 lg:grid-cols-4">
             {quickAccessItems.map((item) => (
-              <Link href={item.href} key={item.href} className="group">
+              <button key={item.id} className="group text-left" onClick={() => handleCardClick(item)}>
                 <Card className="hover:border-primary/80 hover:shadow-lg transition-all duration-300 h-full">
                   <CardContent className="p-6 flex flex-col items-center justify-center text-center h-full">
                     <div className="p-4 bg-primary/10 rounded-full mb-4 group-hover:scale-110 transition-transform duration-300">
@@ -74,7 +117,7 @@ export default function BusinessDashboard() {
                     <p className="text-sm text-muted-foreground">{item.description}</p>
                   </CardContent>
                 </Card>
-              </Link>
+              </button>
             ))}
           </div>
         </div>
@@ -179,6 +222,24 @@ export default function BusinessDashboard() {
                 </CardContent>
             </Card>
         </div>
+
+        <Dialog open={!!modalContent} onOpenChange={(isOpen) => !isOpen && handleModalClose()}>
+            <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                {modalContent && (
+                    <>
+                        <DialogHeader>
+                            <DialogTitle>{modalContent.title}</DialogTitle>
+                            <DialogDescription>{modalContent.description}</DialogDescription>
+                        </DialogHeader>
+                        <div className="flex-grow overflow-auto -mx-6 px-6">
+                            <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader2 className="h-8 w-8 animate-spin" /> Cargando...</div>}>
+                                <modalContent.component />
+                            </Suspense>
+                        </div>
+                    </>
+                )}
+            </DialogContent>
+        </Dialog>
       </main>
   );
 }

@@ -17,6 +17,7 @@ export default function BusinessPanelLayout({
   const router = useRouter();
   const [businessName, setBusinessName] = useState('Mi Negocio');
   const [isMounted, setIsMounted] = useState(false);
+  const [activeView, setActiveView] = useState(pathname);
 
   useEffect(() => {
     setIsMounted(true);
@@ -26,12 +27,44 @@ export default function BusinessPanelLayout({
     } else {
       router.push('/negocio/login');
     }
-  }, [router]);
+
+    // This observer will listen for changes on the data-active-view attribute
+    // set by the dashboard modal to highlight the correct sidebar item
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'data-active-view') {
+                const newPath = document.documentElement.getAttribute('data-active-view');
+                setActiveView(newPath || pathname);
+            }
+        });
+    });
+
+    observer.observe(document.documentElement, {
+        attributes: true 
+    });
+    
+    // Set initial active view
+    setActiveView(pathname);
+
+    return () => {
+        observer.disconnect();
+    };
+
+  }, [router, pathname]);
+
 
   const handleLogout = () => {
     localStorage.removeItem('business-session');
     router.push('/negocio/login');
   };
+
+  const menuItems = [
+    { href: "/negocio/dashboard", tooltip: "Dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/negocio/registrar-puntos", tooltip: "Registrar Puntos", icon: ScanLine, label: "Registrar Puntos" },
+    { href: "/negocio/clientes", tooltip: "Clientes", icon: Users, label: "Clientes" },
+    { href: "/negocio/tarjetas", tooltip: "Tarjetas Fidelidad", icon: CreditCard, label: "Tarjetas Fidelidad" },
+    { href: "/negocio/ajustes", tooltip: "Ajustes", icon: Settings, label: "Ajustes" },
+  ];
 
   if (!isMounted) {
     return null; // or a loading spinner
@@ -49,46 +82,16 @@ export default function BusinessPanelLayout({
           </div>
         </SidebarHeader>
         <SidebarMenu>
-           <SidebarMenuItem>
-            <Link href="/negocio/dashboard">
-                <SidebarMenuButton tooltip="Dashboard" isActive={pathname === '/negocio/dashboard'}>
-                <LayoutDashboard />
-                Dashboard
-                </SidebarMenuButton>
-            </Link>
-          </SidebarMenuItem>
-           <SidebarMenuItem>
-             <Link href="/negocio/registrar-puntos">
-                <SidebarMenuButton tooltip="Registrar Puntos" isActive={pathname.startsWith('/negocio/registrar-puntos')}>
-                <ScanLine />
-                Registrar Puntos
-                </SidebarMenuButton>
-             </Link>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-             <Link href="/negocio/clientes">
-                <SidebarMenuButton tooltip="Clientes" isActive={pathname.startsWith('/negocio/clientes')}>
-                <Users />
-                Clientes
-                </SidebarMenuButton>
-             </Link>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-             <Link href="/negocio/tarjetas">
-                <SidebarMenuButton tooltip="Tarjetas" isActive={pathname.startsWith('/negocio/tarjetas')}>
-                <CreditCard />
-                Tarjetas Fidelidad
-                </SidebarMenuButton>
-             </Link>
-          </SidebarMenuItem>
-           <SidebarMenuItem>
-            <Link href="/negocio/ajustes">
-                <SidebarMenuButton tooltip="Ajustes" isActive={pathname === '/negocio/ajustes'}>
-                <Settings />
-                Ajustes
-                </SidebarMenuButton>
-            </Link>
-          </SidebarMenuItem>
+          {menuItems.map(item => (
+            <SidebarMenuItem key={item.href}>
+              <Link href={item.href}>
+                  <SidebarMenuButton tooltip={item.tooltip} isActive={activeView.startsWith(item.href)}>
+                  <item.icon />
+                  {item.label}
+                  </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+          ))}
         </SidebarMenu>
       </Sidebar>
       <SidebarInset>
