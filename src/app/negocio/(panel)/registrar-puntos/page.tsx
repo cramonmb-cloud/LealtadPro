@@ -14,7 +14,7 @@ import type { Customer } from '@/services/customerService';
 import { findCustomerByPhone, getCustomer, addPointsToCustomer } from '@/services/customerService';
 import { findCardByCode } from '@/services/loyaltyCardService';
 // We'll add this dependency to package.json
-import { QrScanner } from 'react-qr-scanner';
+import QrScanner from 'react-qr-scanner';
 
 
 export default function RegistrarPuntosPage() {
@@ -230,4 +230,3 @@ export default function RegistrarPuntosPage() {
         </main>
     );
 }
-
