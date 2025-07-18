@@ -1,64 +1,114 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Gift, Star, Activity } from "lucide-react";
+import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings } from "lucide-react";
+import Link from "next/link";
+
+const quickAccessItems = [
+  {
+    title: "Registrar Puntos",
+    description: "Escanea QR o busca clientes.",
+    href: "/negocio/registrar-puntos",
+    icon: ScanLine,
+  },
+  {
+    title: "Clientes",
+    description: "Ver historial y miembros.",
+    href: "/negocio/clientes",
+    icon: Users,
+  },
+  {
+    title: "Tarjetas",
+    description: "Genera y gestiona tarjetas.",
+    href: "/negocio/tarjetas",
+    icon: CreditCard,
+  },
+  {
+    title: "Ajustes",
+    description: "Configura la apariencia.",
+    href: "/negocio/ajustes",
+    icon: Settings,
+  },
+];
 
 export default function BusinessDashboard() {
   return (
-      <main className="flex-grow p-4 md:p-8">
-        <h2 className="text-2xl font-bold mb-6">Métricas de Mi Negocio</h2>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Miembros Totales
-              </CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">152</div>
-              <p className="text-xs text-muted-foreground">
-                +15 este mes
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Recompensas Canjeadas
-              </CardTitle>
-              <Gift className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">42</div>
-              <p className="text-xs text-muted-foreground">
-                +8 esta semana
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Puntos Otorgados (Mes)</CardTitle>
-               <Star className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">12,540</div>
-              <p className="text-xs text-muted-foreground">
-                +5% desde el mes pasado
-              </p>
-            </CardContent>
-          </Card>
-           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Visitas Recientes (24h)</CardTitle>
-               <Activity className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">89</div>
-              <p className="text-xs text-muted-foreground">
-                +12% desde ayer
-              </p>
-            </CardContent>
-          </Card>
+      <main className="flex-grow p-4 md:p-8 space-y-8">
+         <div>
+          <h2 className="text-2xl font-bold mb-4">Acceso Rápido</h2>
+          <div className="grid gap-6 grid-cols-2 lg:grid-cols-4">
+            {quickAccessItems.map((item) => (
+              <Link href={item.href} key={item.href} className="group">
+                <Card className="hover:border-primary/80 hover:shadow-lg transition-all duration-300 h-full">
+                  <CardContent className="p-6 flex flex-col items-center justify-center text-center h-full">
+                    <div className="p-4 bg-primary/10 rounded-full mb-4 group-hover:scale-110 transition-transform duration-300">
+                       <item.icon className="h-8 w-8 text-primary" />
+                    </div>
+                    <p className="font-semibold text-lg">{item.title}</p>
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
         </div>
+
+        <div>
+          <h2 className="text-2xl font-bold mb-4">Métricas de Mi Negocio</h2>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Miembros Totales
+                </CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">152</div>
+                <p className="text-xs text-muted-foreground">
+                  +15 este mes
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Recompensas Canjeadas
+                </CardTitle>
+                <Gift className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">42</div>
+                <p className="text-xs text-muted-foreground">
+                  +8 esta semana
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Puntos Otorgados (Mes)</CardTitle>
+                 <Star className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">12,540</div>
+                <p className="text-xs text-muted-foreground">
+                  +5% desde el mes pasado
+                </p>
+              </CardContent>
+            </Card>
+             <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Visitas Recientes (24h)</CardTitle>
+                 <Activity className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">89</div>
+                <p className="text-xs text-muted-foreground">
+                  +12% desde ayer
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+        
         <div className="mt-8">
             <Card>
                 <CardHeader>
