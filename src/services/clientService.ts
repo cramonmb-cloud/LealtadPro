@@ -11,6 +11,7 @@ export interface Client {
   phone: string;
   user: string;
   status: 'active' | 'inactive';
+  theme?: string; // Add theme preference for the business
   // Password is required for creation and authentication
   password?: string;
 }
@@ -44,7 +45,12 @@ export const getClient = async (id: string): Promise<Client | null> => {
 // NOTE: In a production app, passwords should ALWAYS be hashed before storing.
 // For this prototype, we're storing them as-is to enable the login flow.
 export const addClient = async (clientData: Omit<Client, 'id'>) => {
-    const docRef = await addDoc(clientsCollectionRef, clientData);
+    // Set a default theme for new clients
+    const dataToSave = {
+        ...clientData,
+        theme: clientData.theme || 'light' 
+    };
+    const docRef = await addDoc(clientsCollectionRef, dataToSave);
     return docRef.id;
 };
 
@@ -57,6 +63,13 @@ export const updateClient = async (id: string, updates: Partial<Omit<Client, 'id
     }
     await updateDoc(clientDoc, updates);
 };
+
+// Update only the client's theme
+export const updateClientTheme = async (id: string, theme: string) => {
+    const clientDoc = doc(db, "clients", id);
+    await updateDoc(clientDoc, { theme });
+};
+
 
 // Update client status
 export const updateClientStatus = async (id: string, status: 'active' | 'inactive') => {

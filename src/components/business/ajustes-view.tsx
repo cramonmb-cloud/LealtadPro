@@ -10,6 +10,7 @@ import { Check, Loader2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import type { Client } from "@/services/clientService";
+import { updateClientTheme } from "@/services/clientService";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -32,10 +33,40 @@ export default function AjustesView() {
   useEffect(() => {
     const sessionData = localStorage.getItem('business-session');
     if (sessionData) {
-      setBusinessData(JSON.parse(sessionData));
+      const parsedData: Client = JSON.parse(sessionData);
+      setBusinessData(parsedData);
+      // Set the theme based on the business's preference on load
+      if (parsedData.theme) {
+          setTheme(parsedData.theme);
+      }
     }
     setLoading(false);
-  }, []);
+  }, [setTheme]);
+
+  const handleThemeChange = async (newTheme: string) => {
+      setTheme(newTheme); // Apply theme immediately for visual feedback
+      if (businessData) {
+        try {
+            await updateClientTheme(businessData.id, newTheme);
+            // Update theme in local storage session as well
+            const updatedBusinessData = { ...businessData, theme: newTheme };
+            setBusinessData(updatedBusinessData);
+            localStorage.setItem('business-session', JSON.stringify(updatedBusinessData));
+            
+            toast({
+                title: "Tema Actualizado",
+                description: `El tema se ha cambiado a ${newTheme}. Este cambio se aplicará a tus clientes.`,
+            });
+        } catch (error) {
+            console.error("Failed to update theme:", error);
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "No se pudo guardar la preferencia de tema.",
+            });
+        }
+      }
+  };
 
   const handleRequestModification = () => {
     toast({
@@ -69,7 +100,7 @@ export default function AjustesView() {
             {themes.map((t) => (
               <div key={t.name}>
                 <button
-                  onClick={() => setTheme(t.name)}
+                  onClick={() => handleThemeChange(t.name)}
                   className={cn(
                     "w-full rounded-lg border-2 p-1 transition-all",
                     theme === t.name ? "border-primary" : "border-transparent"
