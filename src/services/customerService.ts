@@ -131,14 +131,19 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
 
 // Get all transactions for a specific customer
 export const getPointTransactionsForCustomer = async (customerId: string): Promise<PointTransaction[]> => {
-    const q = query(transactionsCollectionRef, where("customerId", "==", customerId), orderBy("timestamp", "desc"));
+    // We remove the orderBy clause to avoid needing a composite index.
+    // We will sort the results in memory instead.
+    const q = query(transactionsCollectionRef, where("customerId", "==", customerId));
     const querySnapshot = await getDocs(q);
 
-    return querySnapshot.docs.map(doc => {
+    const transactions = querySnapshot.docs.map(doc => {
         const data = doc.data();
         const timestamp = data.timestamp instanceof Timestamp ? data.timestamp.toDate() : new Date();
         return { id: doc.id, ...data, timestamp } as PointTransaction;
     });
+
+    // Sort in-memory by timestamp, descending
+    return transactions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 };
 
 // Get all customers for a specific business that have been assigned a card
