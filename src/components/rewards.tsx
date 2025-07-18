@@ -6,7 +6,8 @@ import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import type { Reward } from '@/services/rewardService';
 import { getRewardsByBusiness } from '@/services/rewardService';
 import { useToast } from "@/hooks/use-toast";
-import { Gift, Coffee, Utensils, Percent, Star, Footprints, Loader2 } from 'lucide-react';
+import { Gift, Coffee, Utensils, Percent, Star, Footprints, Loader2, CheckCircle2 } from 'lucide-react';
+import { Progress } from "@/components/ui/progress";
 
 const iconMap: { [key: string]: React.ElementType } = {
     Gift: Gift,
@@ -17,31 +18,50 @@ const iconMap: { [key: string]: React.ElementType } = {
 
 
 function RewardItem({ reward, customer }: { reward: Reward; customer: CustomerSession }) {
-  const canRedeem = reward.mechanic === 'points'
-    ? customer.points >= reward.value
-    : customer.visits >= reward.value;
+  const isPoints = reward.mechanic === 'points';
+  const currentValue = isPoints ? customer.points : customer.visits;
+  const targetValue = reward.value;
+  const canRedeem = currentValue >= targetValue;
+  const progress = Math.min((currentValue / targetValue) * 100, 100);
   
   const Icon = iconMap[reward.icon];
 
   return (
-    <div className={`flex items-center justify-between p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors duration-300 hover:bg-card/90 ${!canRedeem && 'opacity-60'}`}>
-      <div className="flex items-center gap-4">
-        <div className="bg-primary/10 p-3 rounded-lg">
-          {Icon ? <Icon className="h-6 w-6 text-primary" /> : <Gift className="h-6 w-6 text-primary" />}
+    <div className={`flex flex-col gap-4 p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors duration-300 hover:bg-card/90 ${!canRedeem && 'opacity-70'}`}>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="bg-primary/10 p-3 rounded-lg">
+            {Icon ? <Icon className="h-6 w-6 text-primary" /> : <Gift className="h-6 w-6 text-primary" />}
+          </div>
+          <div>
+            <p className="font-semibold font-headline">{reward.name}</p>
+            <p className="text-sm text-muted-foreground font-body">{reward.description}</p>
+          </div>
         </div>
-        <div>
-          <p className="font-semibold font-headline">{reward.name}</p>
-          <p className="text-sm text-muted-foreground font-body">{reward.description}</p>
+        <div className="text-right flex-shrink-0 ml-4">
+          <div className="flex items-center gap-1.5 justify-end">
+              {isPoints ? <Star className="h-4 w-4 text-yellow-500" /> : <Footprints className="h-4 w-4 text-primary/80" />}
+              <p className={`font-bold font-headline text-lg ${canRedeem ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {targetValue.toLocaleString()}
+              </p>
+          </div>
+          <p className="text-xs text-muted-foreground font-body">{isPoints ? 'puntos' : 'visitas'}</p>
         </div>
       </div>
-      <div className="text-right flex-shrink-0 ml-4">
-        <div className="flex items-center gap-1.5 justify-end">
-            {reward.mechanic === 'points' ? <Star className="h-4 w-4 text-yellow-500" /> : <Footprints className="h-4 w-4 text-primary/80" />}
-            <p className={`font-bold font-headline text-lg ${canRedeem ? 'text-primary' : 'text-muted-foreground'}`}>
-                {reward.value.toLocaleString()}
-            </p>
-        </div>
-        <p className="text-xs text-muted-foreground font-body">{reward.mechanic === 'points' ? 'puntos' : 'visitas'}</p>
+      <div>
+         <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
+           <span>Progreso</span>
+           <span>
+            {canRedeem ? (
+              <span className="font-bold text-green-600 flex items-center gap-1">
+                ¡Listo para canjear! <CheckCircle2 className="h-4 w-4" />
+              </span>
+            ) : (
+               <span className="font-medium">{currentValue.toLocaleString()} / {targetValue.toLocaleString()}</span>
+            )}
+           </span>
+         </div>
+         <Progress value={progress} className={`h-2 ${canRedeem ? '[&>div]:bg-green-500' : ''}`} />
       </div>
     </div>
   );
