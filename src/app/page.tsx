@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Award, Shield, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { findCardByCode } from '@/services/loyaltyCardService';
+import { getCustomer } from '@/services/customerService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function CustomerLogin() {
@@ -32,19 +33,29 @@ export default function CustomerLogin() {
         if (card.status === 'Unassigned') {
           // First time login, redirect to registration
           await router.push(`/cliente/registro?code=${card.code}`);
-        } else if (card.status === 'Assigned') {
-          // Returning customer, redirect to dashboard
-          // Note: In a real app, you would create a session for the customer here.
-          await router.push('/cliente/dashboard');
+        } else if (card.status === 'Assigned' && card.customerId) {
+          // Returning customer, fetch their data and store in session
+          const customer = await getCustomer(card.customerId);
+          if (customer) {
+            // In a real app, you would create a secure session.
+            // For this prototype, we'll use localStorage.
+            const customerSession = { ...customer, card };
+            localStorage.setItem('customer-session', JSON.stringify(customerSession));
+            await router.push('/cliente/dashboard');
+          } else {
+            throw new Error('No se pudieron encontrar los datos del cliente asociado a esta tarjeta.');
+          }
         } else {
-           setError('El estado de esta tarjeta no es válido.');
+           setError('El estado de esta tarjeta no es válido o no está asociada a un cliente.');
         }
       } else {
+        // Also check if the loginValue is a phone number
         setError('El código de tarjeta o celular no es válido.');
       }
     } catch (err) {
       console.error("Login error:", err);
-      setError('Ocurrió un error al intentar iniciar sesión. Por favor, intenta de nuevo.');
+      const message = err instanceof Error ? err.message : 'Ocurrió un error al intentar iniciar sesión. Por favor, intenta de nuevo.';
+      setError(message);
     } finally {
       setLoading(false);
     }

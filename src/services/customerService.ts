@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp } from "firebase/firestore";
 import { findCardByCode, assignCardToCustomer } from './loyaltyCardService';
 
 export interface Customer {
@@ -19,6 +19,22 @@ export interface NewCustomerData {
 }
 
 const customersCollectionRef = collection(db, "customers");
+
+// Get a single customer by ID
+export const getCustomer = async (id: string): Promise<Customer | null> => {
+    const docRef = doc(db, "customers", id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+        const data = docSnap.data();
+        // Convert timestamp to Date
+        const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date();
+        return { id: docSnap.id, ...data, createdAt } as Customer;
+    } else {
+        console.log("No such customer document!");
+        return null;
+    }
+};
 
 export const createCustomerAndAssignCard = async (customerData: NewCustomerData) => {
     const { fullName, phone, cardCode } = customerData;
@@ -46,6 +62,7 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
     // 3. Update the loyalty card to link it to the new customer and change its status
     await assignCardToCustomer(card.id, customerDocRef.id);
 
+    // 4. Return the newly created customer's ID and card ID
     return {
         customerId: customerDocRef.id,
         cardId: card.id,

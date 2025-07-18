@@ -1,8 +1,10 @@
+
 import { user, rewards, personalizedRewards } from '@/lib/data';
 import type { Reward } from '@/lib/data';
+import type { CustomerSession } from '@/app/cliente/dashboard/page';
 
-function RewardItem({ reward }: { reward: Reward }) {
-  const canRedeem = user.points >= reward.points;
+function RewardItem({ reward, points }: { reward: Reward; points: number }) {
+  const canRedeem = points >= reward.points;
 
   return (
     <div className="flex items-center justify-between p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors duration-300 hover:bg-card/90">
@@ -19,29 +21,31 @@ function RewardItem({ reward }: { reward: Reward }) {
         <p className={`font-bold font-headline text-lg ${canRedeem ? 'text-primary' : 'text-muted-foreground'}`}>
           {reward.points.toLocaleString()}
         </p>
-        <p className="text-xs text-muted-foreground font-body">points</p>
+        <p className="text-xs text-muted-foreground font-body">puntos</p>
       </div>
     </div>
   );
 }
 
-export function Rewards() {
+export function Rewards({ customerSession }: { customerSession: CustomerSession }) {
+  const { points } = customerSession;
+
   return (
     <div className="w-full space-y-10">
       <section>
-        <h2 className="text-3xl font-bold mb-4 font-headline">Personalized For You</h2>
+        <h2 className="text-3xl font-bold mb-4 font-headline">Personalizado para ti</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {personalizedRewards.map((reward) => (
-            <RewardItem key={reward.id} reward={reward} />
+            <RewardItem key={reward.id} reward={reward} points={points} />
           ))}
         </div>
       </section>
       
       <section>
-        <h2 className="text-3xl font-bold mb-4 font-headline">All Rewards</h2>
+        <h2 className="text-3xl font-bold mb-4 font-headline">Todas las Recompensas</h2>
         <div className="space-y-4">
           {rewards.map((reward) => (
-            <RewardItem key={reward.id} reward={reward} />
+            <RewardItem key={reward.id} reward={reward} points={points} />
           ))}
         </div>
       </section>
