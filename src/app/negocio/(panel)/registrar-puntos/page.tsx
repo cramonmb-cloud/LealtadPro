@@ -13,7 +13,6 @@ import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/services/customerService';
 import { findCustomerByPhone, getCustomer, addPointsToCustomer } from '@/services/customerService';
 import { findCardByCode } from '@/services/loyaltyCardService';
-// We'll add this dependency to package.json
 import QrScanner from 'react-qr-scanner';
 
 
@@ -26,6 +25,7 @@ export default function RegistrarPuntosPage() {
     const [error, setError] = useState<string | null>(null);
 
     const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+    const [activeTab, setActiveTab] = useState("manual");
 
     const findCustomer = async (identifier: string) => {
         if (!identifier) return;
@@ -64,10 +64,10 @@ export default function RegistrarPuntosPage() {
         findCustomer(searchValue);
     };
     
-    const handleQrScan = (result: any) => {
-        if (result?.text) {
-             findCustomer(result.text);
-        }
+    const handleQrScan = (result: { text: string } | null) => {
+       if (result) {
+            findCustomer(result.text);
+       }
     };
 
     const handleAddPoints = async () => {
@@ -168,7 +168,7 @@ export default function RegistrarPuntosPage() {
                                 </div>
                             </div>
                         ) : (
-                            <Tabs defaultValue="manual" className="w-full">
+                            <Tabs defaultValue="manual" value={activeTab} onValueChange={setActiveTab} className="w-full">
                                 <TabsList className="grid w-full grid-cols-2">
                                     <TabsTrigger value="manual">
                                         <Search className="mr-2 h-4 w-4" /> Ingreso Manual
@@ -204,11 +204,12 @@ export default function RegistrarPuntosPage() {
                                           </AlertDescription>
                                         </Alert>
                                     )}
-                                    {hasCameraPermission && (
+                                    {hasCameraPermission && activeTab === 'qr' && (
                                         <div className="relative w-full aspect-square rounded-md overflow-hidden border">
                                             <QrScanner
+                                                delay={500}
                                                 onScan={handleQrScan}
-                                                onError={console.error}
+                                                onError={(err: any) => console.error(err)}
                                                 constraints={{ video: { facingMode: 'environment' } }}
                                                 style={{ width: '100%', height: '100%' }}
                                             />
