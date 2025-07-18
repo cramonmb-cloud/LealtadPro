@@ -12,7 +12,7 @@ import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import { cn } from "@/lib/utils";
 
 export function LoyaltyCard({ customerSession }: { customerSession: CustomerSession }) {
-  const { id, fullName, phone, points, visits, card } = customerSession;
+  const { id, fullName, phone, points = 0, visits = 0, card } = customerSession;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [avatarSrc, setAvatarSrc] = useState('https://placehold.co/100x100.png');
