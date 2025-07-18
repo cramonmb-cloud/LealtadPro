@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { findCustomersByPhone, type CustomerWithBusiness } from '@/services/customerService';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Award, Building, LogOut } from 'lucide-react';
+import { Loader2, Award, Building, LogOut, Star, Footprints, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { getClient } from '@/services/clientService';
+import { cn } from '@/lib/utils';
 
 type ProfileWithLogo = CustomerWithBusiness & { logoUrl?: string };
 
@@ -21,7 +22,7 @@ export default function SeleccionarNegocioView() {
 
     const [profiles, setProfiles] = useState<ProfileWithLogo[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedProfile, setSelectedProfile] = useState<ProfileWithLogo | null>(null);
+    const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
 
     useEffect(() => {
         const phone = searchParams.get('phone');
@@ -39,10 +40,9 @@ export default function SeleccionarNegocioView() {
                 if (foundProfiles.length === 0) {
                      toast({ variant: 'destructive', title: 'Error', description: 'No se encontraron perfiles con ese número.' });
                      router.push('/');
-                     return; // Early exit
+                     return;
                 }
 
-                // Enrich profiles with logos
                 const enrichedProfiles = await Promise.all(
                     foundProfiles.map(async (profile) => {
                         const business = await getClient(profile.card.businessId);
@@ -69,7 +69,7 @@ export default function SeleccionarNegocioView() {
     }, [searchParams, router, toast]);
 
     const handleSelectProfile = (profile: ProfileWithLogo) => {
-        setSelectedProfile(profile); // For loading state
+        setSelectedProfileId(profile.customer.id);
         const customerSession = { ...profile.customer, card: profile.card };
         localStorage.setItem('customer-session', JSON.stringify(customerSession));
         router.push('/cliente/dashboard');
@@ -77,8 +77,9 @@ export default function SeleccionarNegocioView() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
+            <div className="min-h-screen flex flex-col items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin" />
+                <p className="mt-4 text-lg">Cargando tus perfiles...</p>
             </div>
         );
     }
@@ -91,39 +92,51 @@ export default function SeleccionarNegocioView() {
                 Fidelidad App
                 </h1>
             </div>
-            <Card className="w-full max-w-sm shadow-2xl">
+            <Card className="w-full max-w-md shadow-2xl">
                 <CardHeader>
                     <CardTitle className="text-2xl font-headline">Selecciona un Negocio</CardTitle>
                     <CardDescription>
                         Encontramos varios perfiles asociados a tu número. Elige a cuál quieres acceder.
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="grid gap-3">
+                <CardContent className="grid gap-4">
                     {profiles.map(profile => (
-                        <Button
+                         <Card 
                             key={profile.customer.id}
-                            variant="outline"
-                            className="w-full h-auto justify-start p-4 text-left"
                             onClick={() => handleSelectProfile(profile)}
-                            disabled={!!selectedProfile}
-                        >
-                             {selectedProfile?.customer.id === profile.customer.id ? (
-                                <Loader2 className="mr-4 h-5 w-5 animate-spin" />
-                             ) : (
-                                <Avatar className="mr-4 h-8 w-8">
-                                    {profile.logoUrl ? (
-                                        <AvatarImage src={profile.logoUrl} alt={profile.businessName} />
-                                    ) : (
-                                        <AvatarFallback><Building className="h-4 w-4 text-muted-foreground" /></AvatarFallback>
-                                    )}
-                                </Avatar>
-                             )}
-                            
-                            <div className="flex-grow">
-                                <p className="font-semibold">{profile.businessName}</p>
-                                <p className="text-xs text-muted-foreground">Puntos: {profile.customer.points.toLocaleString()}</p>
-                            </div>
-                        </Button>
+                            className={cn(
+                                "cursor-pointer transition-all hover:border-primary/50 hover:shadow-md",
+                                selectedProfileId === profile.customer.id && "ring-2 ring-primary"
+                            )}
+                         >
+                            <CardContent className="p-4 flex items-center gap-4">
+                                {selectedProfileId === profile.customer.id ? (
+                                    <Loader2 className="mr-4 h-6 w-6 animate-spin" />
+                                ) : (
+                                    <Avatar className="h-12 w-12">
+                                        {profile.logoUrl ? (
+                                            <AvatarImage src={profile.logoUrl} alt={profile.businessName} />
+                                        ) : (
+                                            <AvatarFallback><Building className="h-6 w-6 text-muted-foreground" /></AvatarFallback>
+                                        )}
+                                    </Avatar>
+                                )}
+                                <div className="flex-grow">
+                                    <p className="font-bold text-lg">{profile.businessName}</p>
+                                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                                        <div className="flex items-center gap-1.5">
+                                            <Star className="h-4 w-4 text-yellow-500" />
+                                            <span>{profile.customer.points.toLocaleString()}</span>
+                                        </div>
+                                         <div className="flex items-center gap-1.5">
+                                            <Footprints className="h-4 w-4 text-primary/80" />
+                                            <span>{profile.customer.visits.toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                            </CardContent>
+                         </Card>
                     ))}
                 </CardContent>
             </Card>
