@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { redeemRewardForCustomer, updateCustomerInSession } from "@/services/customerService";
 
 
 const iconMap: { [key: string]: React.ElementType } = {
@@ -82,9 +83,10 @@ function RewardItem({ reward, customer, onRedeem }: { reward: Reward; customer: 
   );
 }
 
-export function Rewards({ customerSession }: { customerSession: CustomerSession }) {
+export function Rewards({ customerSession, onSessionUpdate }: { customerSession: CustomerSession, onSessionUpdate: (session: CustomerSession) => void }) {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [loading, setLoading] = useState(true);
+  const [redeeming, setRedeeming] = useState(false);
   const { toast } = useToast();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -113,15 +115,30 @@ export function Rewards({ customerSession }: { customerSession: CustomerSession 
     setIsModalOpen(true);
   };
   
-  const handleRedeemConfirm = () => {
-    // Logic to actually redeem the reward will go here
-    // For now, it just shows a confirmation toast
-    toast({
-        title: "¡Recompensa Canjeada!",
-        description: `Has canjeado "${selectedReward?.name}".`,
-    });
-    setIsModalOpen(false);
-    setSelectedReward(null);
+  const handleRedeemConfirm = async () => {
+    if (!selectedReward) return;
+
+    setRedeeming(true);
+    try {
+      const updatedCustomer = await redeemRewardForCustomer(customerSession.id, selectedReward);
+      
+      const updatedSession = { ...customerSession, ...updatedCustomer };
+      onSessionUpdate(updatedSession);
+      updateCustomerInSession(updatedSession); // Update localStorage
+      
+      toast({
+          title: "¡Recompensa Canjeada!",
+          description: `Has canjeado "${selectedReward?.name}".`,
+      });
+      setIsModalOpen(false);
+      setSelectedReward(null);
+
+    } catch (error) {
+       const message = error instanceof Error ? error.message : "Ocurrió un error inesperado.";
+       toast({ variant: 'destructive', title: 'Error al canjear', description: message });
+    } finally {
+       setRedeeming(false);
+    }
   }
 
   if (loading) {
@@ -155,7 +172,7 @@ export function Rewards({ customerSession }: { customerSession: CustomerSession 
         </div>
       </section>
 
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+      <Dialog open={isModalOpen} onOpenChange={(isOpen) => !redeeming && setIsModalOpen(isOpen)}>
         <DialogContent className="max-w-sm text-center">
           <DialogHeader className="flex flex-col items-center">
             <div className="p-4 bg-yellow-100 rounded-full mb-4 border-4 border-yellow-200">
@@ -179,9 +196,18 @@ export function Rewards({ customerSession }: { customerSession: CustomerSession 
           </div>
 
           <DialogFooter className="flex-col gap-2">
-            <Button size="lg" className="w-full" onClick={handleRedeemConfirm}>
-              <Sparkles className="mr-2 h-5 w-5" />
-              Canjear Ahora
+            <Button size="lg" className="w-full" onClick={handleRedeemConfirm} disabled={redeeming}>
+              {redeeming ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Canjeando...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-5 w-5" />
+                  Canjear Ahora
+                </>
+              )}
             </Button>
             <p className="text-xs text-muted-foreground px-4">
               No presiones 'Canjear Ahora' hasta que el personal del negocio te lo indique.

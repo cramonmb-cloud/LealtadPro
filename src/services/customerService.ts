@@ -1,8 +1,9 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment, orderBy } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment, orderBy, writeBatch } from "firebase/firestore";
 import { findCardByCode, assignCardToCustomer, getCardsByBusiness, getCardById, type LoyaltyCard } from './loyaltyCardService';
 import { getClient, type Client } from './clientService';
+import type { Reward } from './rewardService';
 
 
 export interface Customer {
@@ -25,9 +26,13 @@ export interface NewCustomerData {
 export interface PointTransaction {
     id: string;
     customerId: string;
-    type: 'points' | 'visit';
+    type: 'points' | 'visit' | 'redemption';
     pointsAdded?: number;
     visitsAdded?: number;
+    pointsSpent?: number;
+    visitsSpent?: number;
+    rewardId?: string;
+    rewardName?: string;
     timestamp: Date;
 }
 
@@ -139,7 +144,7 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
     
     const newCustomer = await getCustomer(customerDocRef.id);
     if (newCustomer) {
-      updateCustomerInSession(newCustomer);
+      updateCustomerInSession({ ...newCustomer, card });
     }
 
     return {
@@ -156,6 +161,8 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
     if (pointsToAdd <= 0) return currentCustomer;
 
     const customerRef = doc(db, "customers", customerId);
+    const transactionRef = doc(collection(db, "pointTransactions"));
+    const batch = writeBatch(db);
 
     const transactionData = {
         customerId,
@@ -163,9 +170,10 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
         type: 'points' as const,
         timestamp: serverTimestamp(),
     };
-    await addDoc(transactionsCollectionRef, transactionData);
-
-    await updateDoc(customerRef, { points: increment(pointsToAdd) });
+    batch.set(transactionRef, transactionData);
+    batch.update(customerRef, { points: increment(pointsToAdd) });
+    
+    await batch.commit();
 
     const updatedDoc = await getDoc(customerRef);
     if (!updatedDoc.exists()) throw new Error("Failed to retrieve updated customer.");
@@ -185,6 +193,8 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
     if (visitsToAdd <= 0) return currentCustomer;
 
     const customerRef = doc(db, "customers", customerId);
+    const transactionRef = doc(collection(db, "pointTransactions"));
+    const batch = writeBatch(db);
 
     const transactionData = {
         customerId,
@@ -192,9 +202,10 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
         type: 'visit' as const,
         timestamp: serverTimestamp(),
     };
-    await addDoc(transactionsCollectionRef, transactionData);
+    batch.set(transactionRef, transactionData);
+    batch.update(customerRef, { visits: increment(visitsToAdd) });
 
-    await updateDoc(customerRef, { visits: increment(visitsToAdd) });
+    await batch.commit();
 
     const updatedDoc = await getDoc(customerRef);
     if (!updatedDoc.exists()) throw new Error("Failed to retrieve updated customer.");
@@ -205,6 +216,47 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
         visits: updatedData.visits
     };
 }
+
+export const redeemRewardForCustomer = async (customerId: string, reward: Reward): Promise<Customer> => {
+    const customer = await getCustomer(customerId);
+    if (!customer) throw new Error("Cliente no encontrado.");
+
+    const isPoints = reward.mechanic === 'points';
+    const currentValue = isPoints ? customer.points : customer.visits;
+    const requiredValue = reward.value;
+
+    if (currentValue < requiredValue) {
+        throw new Error("No tienes suficientes puntos o visitas para canjear esta recompensa.");
+    }
+
+    const customerRef = doc(db, "customers", customerId);
+    const transactionRef = doc(collection(db, "pointTransactions"));
+    const batch = writeBatch(db);
+
+    const transactionData = {
+        customerId,
+        type: 'redemption' as const,
+        rewardId: reward.id,
+        rewardName: reward.name,
+        pointsSpent: isPoints ? requiredValue : 0,
+        visitsSpent: !isPoints ? requiredValue : 0,
+        timestamp: serverTimestamp(),
+    };
+    batch.set(transactionRef, transactionData);
+
+    if (isPoints) {
+        batch.update(customerRef, { points: increment(-requiredValue) });
+    } else {
+        batch.update(customerRef, { visits: increment(-requiredValue) });
+    }
+
+    await batch.commit();
+
+    const updatedCustomer = await getCustomer(customerId);
+    if (!updatedCustomer) throw new Error("No se pudo obtener el estado actualizado del cliente.");
+
+    return updatedCustomer;
+};
 
 // Get all transactions for a specific customer
 export const getPointTransactionsForCustomer = async (customerId: string): Promise<PointTransaction[]> => {
@@ -296,16 +348,15 @@ export const getRecentTransactionsForBusiness = async (businessId: string, trans
 };
 
 // Helper function to update the customer data in localStorage session
-export const updateCustomerInSession = (customer: Customer) => {
+export const updateCustomerInSession = (customerAndCard: Customer & { card: LoyaltyCard }) => {
     const sessionData = localStorage.getItem('customer-session');
     if (sessionData) {
         const parsedSession = JSON.parse(sessionData);
         // We only update the customer part, keeping the card info
-        const updatedSession = { ...parsedSession, ...customer };
+        const updatedSession = { ...parsedSession, ...customerAndCard };
         localStorage.setItem('customer-session', JSON.stringify(updatedSession));
     } else {
-        // If there's no session, we might create one if needed, e.g., on first registration
-        // For now, we only update existing sessions.
-        console.warn("No customer session found to update.");
+        // If there's no session, we create one. This is useful for first registration.
+        localStorage.setItem('customer-session', JSON.stringify(customerAndCard));
     }
 };

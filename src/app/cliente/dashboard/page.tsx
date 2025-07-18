@@ -73,6 +73,10 @@ export default function DashboardPage() {
 
   }, [router, setTheme]);
 
+  const handleSessionUpdate = (updatedSession: CustomerSession) => {
+    setSession(updatedSession);
+  };
+
   if (loading || !session) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -91,7 +95,7 @@ export default function DashboardPage() {
             <LoyaltyCard customerSession={session} />
           </div>
           <div className="lg:col-span-2 space-y-12">
-            <Rewards customerSession={session} />
+            <Rewards customerSession={session} onSessionUpdate={handleSessionUpdate} />
             <Separator />
             <TransactionHistory customerId={session.id} />
           </div>

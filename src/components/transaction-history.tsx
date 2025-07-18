@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Star, Calendar, History, Footprints } from "lucide-react";
+import { Loader2, Star, Calendar, History, Footprints, Gift } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { PointTransaction } from "@/services/customerService";
 import { getPointTransactionsForCustomer } from "@/services/customerService";
@@ -12,6 +12,50 @@ import { getPointTransactionsForCustomer } from "@/services/customerService";
 interface TransactionHistoryProps {
     customerId: string;
 }
+
+const renderMovementDetails = (tx: PointTransaction) => {
+    switch (tx.type) {
+        case 'points':
+            return (
+                <>
+                    <Star className="h-4 w-4 text-yellow-500" />
+                    <span className="text-green-600">+{tx.pointsAdded?.toLocaleString() || 0}</span>
+                </>
+            );
+        case 'visit':
+            return (
+                <>
+                    <Footprints className="h-4 w-4 text-primary/80" />
+                    <span className="text-blue-600">+{tx.visitsAdded?.toLocaleString() || 0}</span>
+                </>
+            );
+        case 'redemption':
+            return (
+                 <>
+                    <Gift className="h-4 w-4 text-destructive" />
+                    <span className="text-red-600">
+                        -{(tx.pointsSpent || tx.visitsSpent)?.toLocaleString() || 0}
+                    </span>
+                </>
+            );
+        default:
+            return null;
+    }
+}
+
+const renderMovementTitle = (tx: PointTransaction) => {
+    switch (tx.type) {
+        case 'points':
+            return 'Puntos Acumulados';
+        case 'visit':
+            return 'Visita Registrada';
+        case 'redemption':
+            return `Canje: ${tx.rewardName || 'Recompensa'}`;
+        default:
+            return 'Movimiento';
+    }
+}
+
 
 export function TransactionHistory({ customerId }: TransactionHistoryProps) {
     const [history, setHistory] = useState<PointTransaction[]>([]);
@@ -47,7 +91,7 @@ export function TransactionHistory({ customerId }: TransactionHistoryProps) {
                 <CardHeader>
                     <CardTitle>Mis Movimientos</CardTitle>
                     <CardDescription>
-                        Aquí puedes ver todas las veces que has acumulado puntos o registrado visitas.
+                        Aquí puedes ver todas las veces que has acumulado puntos, registrado visitas o canjeado recompensas.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -77,21 +121,11 @@ export function TransactionHistory({ customerId }: TransactionHistoryProps) {
                             history.map((tx) => (
                             <TableRow key={tx.id}>
                                 <TableCell className="font-medium capitalize">
-                                    {tx.type === 'points' ? 'Puntos' : 'Visita'}
+                                    {renderMovementTitle(tx)}
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2 font-medium">
-                                        {tx.type === 'points' ? (
-                                            <>
-                                                <Star className="h-4 w-4 text-yellow-500" />
-                                                <span className="text-green-600">+{tx.pointsAdded?.toLocaleString() || 0}</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Footprints className="h-4 w-4 text-primary/80" />
-                                                <span className="text-blue-600">+{tx.visitsAdded?.toLocaleString() || 0}</span>
-                                            </>
-                                        )}
+                                       {renderMovementDetails(tx)}
                                     </div>
                                 </TableCell>
                                 <TableCell>
