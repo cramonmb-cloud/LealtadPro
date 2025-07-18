@@ -11,6 +11,8 @@ import { Loader2 } from 'lucide-react';
 import type { Customer } from '@/services/customerService';
 import type { LoyaltyCard as LoyaltyCardType } from '@/services/loyaltyCardService';
 import { useTheme } from '@/hooks/use-theme';
+import { TransactionHistory } from '@/components/transaction-history';
+import { Separator } from '@/components/ui/separator';
 
 export type CustomerSession = Customer & { card: LoyaltyCardType; theme?: string };
 
@@ -55,8 +57,10 @@ export default function DashboardPage() {
           <div className="lg:col-span-1 flex justify-center lg:sticky lg:top-8">
             <LoyaltyCard customerSession={session} />
           </div>
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 space-y-12">
             <Rewards customerSession={session} />
+            <Separator />
+            <TransactionHistory customerId={session.id} />
           </div>
         </div>
       </main>
