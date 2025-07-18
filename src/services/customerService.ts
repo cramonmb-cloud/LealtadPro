@@ -58,7 +58,8 @@ export const getCustomer = async (id: string): Promise<Customer | null> => {
             ...data, 
             createdAt, 
             loyaltyCardCode: card?.code,
-            visits: data.visits || 0, // Ensure visits defaults to 0
+            points: data.points || 0,
+            visits: data.visits || 0,
         } as Customer;
     } else {
         console.log("No such customer document!");
@@ -91,6 +92,7 @@ export const findCustomersByPhone = async (phone: string): Promise<CustomerWithB
                         ...data, 
                         createdAt, 
                         loyaltyCardCode: card.code,
+                        points: data.points || 0,
                         visits: data.visits || 0
                     } as Customer,
                     card: card,
@@ -137,10 +139,8 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
     
     const newCustomer = await getCustomer(customerDocRef.id);
     if (newCustomer) {
-      const customerSession = { ...newCustomer, card };
-      localStorage.setItem('customer-session', JSON.stringify(customerSession));
+      updateCustomerInSession(newCustomer);
     }
-
 
     return {
         customerId: customerDocRef.id,
@@ -149,9 +149,11 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
 };
 
 // Add points to a customer's balance and log the transaction
-export const addPointsToCustomer = async (customerId: string, pointsToAdd: number): Promise<number> => {
+export const addPointsToCustomer = async (customerId: string, pointsToAdd: number): Promise<Customer> => {
     if (!customerId) throw new Error("Customer ID is missing.");
-    if (pointsToAdd <= 0) return (await getCustomer(customerId))?.points || 0;
+    const currentCustomer = await getCustomer(customerId);
+    if (!currentCustomer) throw new Error("Customer not found.");
+    if (pointsToAdd <= 0) return currentCustomer;
 
     const customerRef = doc(db, "customers", customerId);
 
@@ -166,13 +168,21 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
     await updateDoc(customerRef, { points: increment(pointsToAdd) });
 
     const updatedDoc = await getDoc(customerRef);
-    return updatedDoc.exists() ? updatedDoc.data().points : 0;
+    if (!updatedDoc.exists()) throw new Error("Failed to retrieve updated customer.");
+
+    const updatedData = updatedDoc.data();
+    return {
+        ...currentCustomer,
+        points: updatedData.points
+    };
 };
 
 // Add visits to a customer's count and log the transaction
-export const addVisitToCustomer = async (customerId: string, visitsToAdd: number): Promise<number> => {
+export const addVisitToCustomer = async (customerId: string, visitsToAdd: number): Promise<Customer> => {
     if (!customerId) throw new Error("Customer ID is missing.");
-    if (visitsToAdd <= 0) return (await getCustomer(customerId))?.visits || 0;
+    const currentCustomer = await getCustomer(customerId);
+    if (!currentCustomer) throw new Error("Customer not found.");
+    if (visitsToAdd <= 0) return currentCustomer;
 
     const customerRef = doc(db, "customers", customerId);
 
@@ -187,7 +197,13 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
     await updateDoc(customerRef, { visits: increment(visitsToAdd) });
 
     const updatedDoc = await getDoc(customerRef);
-    return updatedDoc.exists() ? updatedDoc.data().visits : 0;
+    if (!updatedDoc.exists()) throw new Error("Failed to retrieve updated customer.");
+    
+    const updatedData = updatedDoc.data();
+    return {
+        ...currentCustomer,
+        visits: updatedData.visits
+    };
 }
 
 // Get all transactions for a specific customer
@@ -231,6 +247,7 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
             id: doc.id, 
             ...data, 
             createdAt,
+            points: data.points || 0,
             visits: data.visits || 0,
             loyaltyCardCode: cardCodeMap.get(doc.id) 
         } as Customer;
@@ -278,4 +295,17 @@ export const getRecentTransactionsForBusiness = async (businessId: string, trans
     return transactions;
 };
 
-    
+// Helper function to update the customer data in localStorage session
+export const updateCustomerInSession = (customer: Customer) => {
+    const sessionData = localStorage.getItem('customer-session');
+    if (sessionData) {
+        const parsedSession = JSON.parse(sessionData);
+        // We only update the customer part, keeping the card info
+        const updatedSession = { ...parsedSession, ...customer };
+        localStorage.setItem('customer-session', JSON.stringify(updatedSession));
+    } else {
+        // If there's no session, we might create one if needed, e.g., on first registration
+        // For now, we only update existing sessions.
+        console.warn("No customer session found to update.");
+    }
+};

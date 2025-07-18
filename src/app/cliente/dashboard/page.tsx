@@ -9,6 +9,7 @@ import { LoyaltyCard } from '@/components/loyalty-card';
 import { Rewards } from '@/components/rewards';
 import { Loader2 } from 'lucide-react';
 import type { Customer } from '@/services/customerService';
+import { getCustomer } from '@/services/customerService';
 import type { LoyaltyCard as LoyaltyCardType } from '@/services/loyaltyCardService';
 import { useTheme } from '@/hooks/use-theme';
 import { TransactionHistory } from '@/components/transaction-history';
@@ -32,10 +33,24 @@ export default function DashboardPage() {
     }
     
     const parsedSession: CustomerSession = JSON.parse(sessionData);
-    setSession(parsedSession);
 
-    const fetchBusinessData = async () => {
+    const fetchAllData = async () => {
       try {
+        // Fetch the latest customer data to ensure points/visits are up to date
+        const freshCustomer = await getCustomer(parsedSession.id);
+        if (!freshCustomer) {
+            // If customer not found, session is invalid
+            localStorage.removeItem('customer-session');
+            router.push('/');
+            return;
+        }
+
+        // Create the updated session object
+        const updatedSession = { ...freshCustomer, card: parsedSession.card };
+        setSession(updatedSession);
+        // Save the fresh data back to localStorage
+        localStorage.setItem('customer-session', JSON.stringify(updatedSession));
+
         if (parsedSession.card.businessId) {
           const business = await getClient(parsedSession.card.businessId);
           if (business) {
@@ -46,14 +61,15 @@ export default function DashboardPage() {
           }
         }
       } catch (error) {
-        console.error("Failed to fetch business theme, using default.", error);
-        setTheme('ocean'); // Fallback on error
+        console.error("Failed to fetch fresh customer data.", error);
+        // Fallback to existing session data on error
+        setSession(parsedSession); 
       } finally {
         setLoading(false);
       }
     };
 
-    fetchBusinessData();
+    fetchAllData();
 
   }, [router, setTheme]);
 

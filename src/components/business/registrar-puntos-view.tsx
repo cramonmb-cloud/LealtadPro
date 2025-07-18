@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/services/customerService';
-import { findCustomersByPhone, getCustomer, addPointsToCustomer, addVisitToCustomer } from '@/services/customerService';
+import { findCustomersByPhone, getCustomer, addPointsToCustomer, addVisitToCustomer, updateCustomerInSession } from '@/services/customerService';
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { useZxing } from "react-zxing";
 
@@ -90,21 +90,22 @@ export default function RegistrarPuntosView() {
 
         setLoading(true);
         try {
-            let updatedCustomer = { ...customer };
+            let updatedCustomerState: Customer = { ...customer };
             let messages: string[] = [];
 
             if (points > 0) {
-                const newTotalPoints = await addPointsToCustomer(customer.id, points);
-                updatedCustomer.points = newTotalPoints;
+                updatedCustomerState = await addPointsToCustomer(customer.id, points);
                 messages.push(`${points} puntos acreditados`);
             }
             if (visits > 0) {
-                const newTotalVisits = await addVisitToCustomer(customer.id, visits);
-                updatedCustomer.visits = newTotalVisits;
+                updatedCustomerState = await addVisitToCustomer(customer.id, visits);
                 messages.push(`${visits} visita(s) registrada(s)`);
             }
 
-            setCustomer(updatedCustomer);
+            // Update local state and the customer session in localStorage
+            setCustomer(updatedCustomerState);
+            updateCustomerInSession(updatedCustomerState);
+
             toast({ title: "¡Éxito!", description: `${messages.join(' y ')} para ${customer.fullName}.` });
             setPointsToAdd('');
             setVisitsToAdd('');
@@ -327,7 +328,3 @@ export default function RegistrarPuntosView() {
         </div>
     );
 }
-
-    
-
-    
