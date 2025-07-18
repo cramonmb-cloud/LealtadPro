@@ -49,7 +49,7 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
             </div>
         </div>
         
-        <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner my-6 h-auto">
+        <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner my-6 overflow-hidden">
              <QRCode
                 value={card.code}
                 size={256}
