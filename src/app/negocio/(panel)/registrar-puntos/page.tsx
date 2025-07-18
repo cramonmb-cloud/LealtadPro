@@ -25,30 +25,7 @@ export default function RegistrarPuntosPage() {
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
     const [isPaused, setIsPaused] = useState(false);
-    const [hasCameraPermission, setHasCameraPermission] = useState<boolean | undefined>(undefined);
-
-    const { ref } = useZxing({
-        onDecodeResult(result) {
-            if (isPaused) return;
-            const code = result.getText();
-            findCustomer(code);
-            setIsPaused(true);
-        },
-        onError(err) {
-            console.error("ZXing error: ", err);
-            // This often fires when camera is denied
-            if (err instanceof DOMException && err.name === 'NotAllowedError') {
-                 setHasCameraPermission(false);
-            }
-        },
-        onMediaStream(stream) {
-            if (stream) {
-                setHasCameraPermission(true);
-            }
-        },
-        paused: isPaused,
-    });
-
+    
     const findCustomer = async (identifier: string) => {
         if (!identifier) return;
         setLoading(true);
@@ -123,30 +100,56 @@ export default function RegistrarPuntosPage() {
         } else {
             // When switching to QR tab, unpause scanner and reset permissions check
             setIsPaused(false);
-            setHasCameraPermission(undefined);
         }
     }, [activeTab]);
 
 
-    const CameraView = () => (
-        <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
-            <video ref={ref} className="w-full h-full object-cover" />
-            <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
-             {hasCameraPermission === false && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white p-4 text-center">
-                    <Camera className="h-10 w-10 mb-2 text-destructive"/>
-                    <p className="font-semibold text-lg">Cámara no disponible</p>
-                    <p className="text-sm">Por favor, permite el acceso a la cámara en los ajustes de tu navegador para usar esta función.</p>
-                </div>
-            )}
-            {hasCameraPermission === undefined && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
-                    <Loader2 className="h-8 w-8 animate-spin" />
-                    <p className="mt-2">Iniciando cámara...</p>
-                </div>
-            )}
-        </div>
-    )
+    const CameraView = () => {
+        const [hasCameraPermission, setHasCameraPermission] = useState<boolean | undefined>(undefined);
+
+        const { ref } = useZxing({
+            onDecodeResult(result) {
+                if (isPaused) return;
+                const code = result.getText();
+                findCustomer(code);
+                setIsPaused(true);
+            },
+            onError(err) {
+                console.error("ZXing error: ", err);
+                if (err instanceof DOMException && err.name === 'NotAllowedError') {
+                     setHasCameraPermission(false);
+                } else if(err) {
+                    setHasCameraPermission(false);
+                }
+            },
+            onMediaStream(stream) {
+                if (stream) {
+                    setHasCameraPermission(true);
+                }
+            },
+            paused: isPaused,
+        });
+
+        return (
+            <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
+                <video ref={ref} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
+                 {hasCameraPermission === false && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white p-4 text-center">
+                        <Camera className="h-10 w-10 mb-2 text-destructive"/>
+                        <p className="font-semibold text-lg">Cámara no disponible</p>
+                        <p className="text-sm">Por favor, permite el acceso a la cámara en los ajustes de tu navegador para usar esta función.</p>
+                    </div>
+                )}
+                {hasCameraPermission === undefined && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                        <p className="mt-2">Iniciando cámara...</p>
+                    </div>
+                )}
+            </div>
+        )
+    }
 
 
     return (
