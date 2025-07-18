@@ -26,6 +26,8 @@ export interface PointTransaction {
     timestamp: Date;
 }
 
+export type EnrichedTransaction = PointTransaction & { customerName: string };
+
 const customersCollectionRef = collection(db, "customers");
 const transactionsCollectionRef = collection(db, "pointTransactions");
 
@@ -181,4 +183,46 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
     });
 
     return customers.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+};
+
+// Get recent transactions for a whole business, enriched with customer names
+export const getRecentTransactionsForBusiness = async (businessId: string, transactionLimit: number = 10): Promise<EnrichedTransaction[]> => {
+    const customers = await getAssignedCustomersByBusiness(businessId);
+    if (customers.length === 0) {
+        return [];
+    }
+    
+    const customerIds = customers.map(c => c.id);
+    const customerNameMap = new Map(customers.map(c => [c.id, c.fullName]));
+
+    if (customerIds.length === 0) {
+        return [];
+    }
+    
+    // Firestore 'in' query is limited to 30 customer IDs.
+    const queryableCustomerIds = customerIds.slice(0, 30);
+
+    const q = query(
+        transactionsCollectionRef, 
+        where("customerId", "in", queryableCustomerIds),
+        orderBy("timestamp", "desc"),
+        limit(transactionLimit)
+    );
+    const querySnapshot = await getDocs(q);
+
+    const transactions: EnrichedTransaction[] = [];
+    querySnapshot.forEach(doc => {
+        const data = doc.data();
+        const customerName = customerNameMap.get(data.customerId) || 'Cliente Desconocido';
+        const timestamp = data.timestamp instanceof Timestamp ? data.timestamp.toDate() : new Date();
+        
+        transactions.push({
+            id: doc.id,
+            ...data,
+            timestamp,
+            customerName
+        } as EnrichedTransaction);
+    });
+
+    return transactions;
 };

@@ -1,6 +1,11 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings } from "lucide-react";
+
+"use client";
+
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar } from "lucide-react";
 import Link from "next/link";
+import { useState, useEffect } from "react";
+import { getRecentTransactionsForBusiness, type EnrichedTransaction } from "@/services/customerService";
 
 const quickAccessItems = [
   {
@@ -30,6 +35,29 @@ const quickAccessItems = [
 ];
 
 export default function BusinessDashboard() {
+  const [recentActivity, setRecentActivity] = useState<EnrichedTransaction[]>([]);
+  const [loadingActivity, setLoadingActivity] = useState(true);
+
+  useEffect(() => {
+    const fetchActivity = async () => {
+      const session = localStorage.getItem('business-session');
+      if (session) {
+        const businessId = JSON.parse(session).id;
+        try {
+          const transactions = await getRecentTransactionsForBusiness(businessId, 5); // Limit to 5 recent
+          setRecentActivity(transactions);
+        } catch (error) {
+          console.error("Failed to fetch recent activity:", error);
+        } finally {
+          setLoadingActivity(false);
+        }
+      } else {
+        setLoadingActivity(false);
+      }
+    };
+    fetchActivity();
+  }, []);
+
   return (
       <main className="flex-grow p-4 md:p-8 space-y-8">
          <div>
@@ -113,9 +141,41 @@ export default function BusinessDashboard() {
             <Card>
                 <CardHeader>
                     <CardTitle>Actividad Reciente</CardTitle>
+                    <CardDescription>Las últimas interacciones de tus clientes con el programa de lealtad.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <p>Aquí se mostrará una tabla o lista de la actividad reciente de tus clientes.</p>
+                  {loadingActivity ? (
+                     <div className="flex items-center justify-center h-24">
+                        <Loader2 className="h-6 w-6 animate-spin mr-2" /> Cargando actividad...
+                     </div>
+                  ) : recentActivity.length === 0 ? (
+                    <p className="text-center text-muted-foreground h-24 flex items-center justify-center">No hay actividad reciente para mostrar.</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {recentActivity.map(tx => (
+                        <div key={tx.id} className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                              <div className="p-2 bg-muted rounded-full">
+                                <Users className="h-5 w-5 text-muted-foreground" />
+                              </div>
+                              <div>
+                                <p>
+                                  <span className="font-semibold">{tx.customerName}</span> ha registrado una visita.
+                                </p>
+                                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                                  <Calendar className="h-3 w-3" />
+                                  {tx.timestamp.toLocaleString()}
+                                </p>
+                              </div>
+                          </div>
+                          <div className="text-right text-green-600 font-bold flex items-center gap-1">
+                            <Star className="h-4 w-4 text-yellow-500" />
+                            +{tx.pointsAdded.toLocaleString()}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
             </Card>
         </div>
