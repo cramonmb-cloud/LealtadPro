@@ -24,7 +24,7 @@ export default function RegistrarPuntosPage() {
     const [pointsToAdd, setPointsToAdd] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
-    const [isPaused, setIsPaused] = useState(false);
+    const [isScanning, setIsScanning] = useState(false);
     
     const findCustomer = async (identifier: string) => {
         if (!identifier) return;
@@ -48,15 +48,14 @@ export default function RegistrarPuntosPage() {
             if (foundCustomer) {
                 setCustomer(foundCustomer);
                 setActiveTab("manual"); // Switch back to manual tab to show results
+                setIsScanning(false); // Stop scanning
                 toast({ title: "Cliente Encontrado", description: `Mostrando datos de ${foundCustomer.fullName}.` });
             } else {
                 setError("No se encontró ningún cliente con ese código o número de celular.");
-                setIsPaused(false); // Allow scanning again
             }
         } catch (err) {
             console.error("Error finding customer:", err);
             setError("Ocurrió un error al buscar al cliente.");
-            setIsPaused(false); // Allow scanning again
         } finally {
             setLoading(false);
         }
@@ -90,61 +89,51 @@ export default function RegistrarPuntosPage() {
         setSearchValue('');
         setPointsToAdd('');
         setError(null);
-        setIsPaused(false); // Re-enable scanner
+        setIsScanning(true); // Re-enable scanner if user was on that tab
     };
     
     useEffect(() => {
-        // When switching away from QR tab, pause the scanner
-        if (activeTab !== 'qr') {
-            setIsPaused(true);
-        } else {
-            // When switching to QR tab, unpause scanner and reset permissions check
-            setIsPaused(false);
-        }
+       setIsScanning(activeTab === 'qr');
     }, [activeTab]);
 
 
     const CameraView = () => {
-        const [hasCameraPermission, setHasCameraPermission] = useState<boolean | undefined>(undefined);
-
+        const [cameraError, setCameraError] = useState<string | null>(null);
         const { ref } = useZxing({
+            paused: !isScanning,
             onDecodeResult(result) {
-                if (isPaused) return;
-                const code = result.getText();
-                findCustomer(code);
-                setIsPaused(true);
+                if (result) {
+                    findCustomer(result.getText());
+                }
             },
             onError(err) {
                 console.error("ZXing error: ", err);
-                if (err instanceof DOMException && err.name === 'NotAllowedError') {
-                     setHasCameraPermission(false);
-                } else if(err) {
-                    setHasCameraPermission(false);
+                if (err.name === 'NotAllowedError') {
+                    setCameraError("Permiso de cámara denegado. Por favor, habilítalo en los ajustes de tu navegador.");
+                } else if (err.name === 'NotFoundException' || err.name === 'NotFoundError') {
+                    setCameraError("No se encontró una cámara. Por favor, conecta una cámara e inténtalo de nuevo.");
+                } else {
+                    setCameraError("Ocurrió un error con la cámara. Inténtalo de nuevo.");
                 }
+                setIsScanning(false);
             },
-            onMediaStream(stream) {
-                if (stream) {
-                    setHasCameraPermission(true);
-                }
-            },
-            paused: isPaused,
         });
 
         return (
             <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
-                <video ref={ref} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
-                 {hasCameraPermission === false && (
+                 <video ref={ref} className="w-full h-full object-cover" />
+                 <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
+                 {isScanning && !cameraError && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white pointer-events-none">
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                        <p className="mt-2">Iniciando cámara...</p>
+                    </div>
+                )}
+                {cameraError && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white p-4 text-center">
                         <Camera className="h-10 w-10 mb-2 text-destructive"/>
                         <p className="font-semibold text-lg">Cámara no disponible</p>
-                        <p className="text-sm">Por favor, permite el acceso a la cámara en los ajustes de tu navegador para usar esta función.</p>
-                    </div>
-                )}
-                {hasCameraPermission === undefined && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
-                        <Loader2 className="h-8 w-8 animate-spin" />
-                        <p className="mt-2">Iniciando cámara...</p>
+                        <p className="text-sm">{cameraError}</p>
                     </div>
                 )}
             </div>
@@ -238,7 +227,7 @@ export default function RegistrarPuntosPage() {
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="qr" className="pt-4">
-                                     {activeTab === 'qr' && <CameraView />}
+                                     <CameraView />
                                 </TabsContent>
                                 {error && (
                                     <Alert variant="destructive" className="mt-4">
@@ -254,3 +243,5 @@ export default function RegistrarPuntosPage() {
         </main>
     );
 }
+
+    
