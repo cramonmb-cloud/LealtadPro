@@ -6,8 +6,12 @@ import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import type { Reward } from '@/services/rewardService';
 import { getRewardsByBusiness } from '@/services/rewardService';
 import { useToast } from "@/hooks/use-toast";
-import { Gift, Coffee, Utensils, Percent, Star, Footprints, Loader2, CheckCircle2 } from 'lucide-react';
+import { Gift, Coffee, Utensils, Percent, Star, Footprints, Loader2, CheckCircle2, Award, Sparkles } from 'lucide-react';
 import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
 
 const iconMap: { [key: string]: React.ElementType } = {
     Gift: Gift,
@@ -17,7 +21,7 @@ const iconMap: { [key: string]: React.ElementType } = {
 };
 
 
-function RewardItem({ reward, customer }: { reward: Reward; customer: CustomerSession }) {
+function RewardItem({ reward, customer, onRedeem }: { reward: Reward; customer: CustomerSession, onRedeem: (reward: Reward) => void }) {
   const isPoints = reward.mechanic === 'points';
   const currentValue = isPoints ? (customer.points || 0) : (customer.visits || 0);
   const targetValue = reward.value;
@@ -26,8 +30,19 @@ function RewardItem({ reward, customer }: { reward: Reward; customer: CustomerSe
   
   const Icon = iconMap[reward.icon];
 
+  const WrapperComponent = canRedeem ? 'button' : 'div';
+
   return (
-    <div className={`flex flex-col gap-4 p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors duration-300 hover:bg-card/90 ${!canRedeem && 'opacity-70'}`}>
+    <WrapperComponent 
+      className={cn(
+        "flex flex-col gap-4 p-4 bg-card rounded-lg border text-left",
+        canRedeem 
+          ? "hover:border-primary/50 transition-all duration-300 hover:bg-card/90 cursor-pointer shadow-sm" 
+          : "opacity-70"
+      )}
+      onClick={() => canRedeem && onRedeem(reward)}
+      aria-disabled={!canRedeem}
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="bg-primary/10 p-3 rounded-lg">
@@ -63,7 +78,7 @@ function RewardItem({ reward, customer }: { reward: Reward; customer: CustomerSe
          </div>
          <Progress value={progress} className={`h-2 ${canRedeem ? '[&>div]:bg-green-500' : ''}`} />
       </div>
-    </div>
+    </WrapperComponent>
   );
 }
 
@@ -71,6 +86,9 @@ export function Rewards({ customerSession }: { customerSession: CustomerSession 
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
 
   useEffect(() => {
       if (!customerSession.card.businessId) return;
@@ -90,6 +108,22 @@ export function Rewards({ customerSession }: { customerSession: CustomerSession 
       fetchRewards();
   }, [customerSession.card.businessId, toast]);
 
+  const handleRedeemClick = (reward: Reward) => {
+    setSelectedReward(reward);
+    setIsModalOpen(true);
+  };
+  
+  const handleRedeemConfirm = () => {
+    // Logic to actually redeem the reward will go here
+    // For now, it just shows a confirmation toast
+    toast({
+        title: "¡Recompensa Canjeada!",
+        description: `Has canjeado "${selectedReward?.name}".`,
+    });
+    setIsModalOpen(false);
+    setSelectedReward(null);
+  }
+
   if (loading) {
     return (
         <div className="w-full space-y-10 flex flex-col items-center">
@@ -108,16 +142,53 @@ export function Rewards({ customerSession }: { customerSession: CustomerSession 
      );
   }
 
+  const SelectedRewardIcon = selectedReward ? iconMap[selectedReward.icon] : null;
+
   return (
     <div className="w-full space-y-10">
       <section>
         <h2 className="text-3xl font-bold mb-4 font-headline">Recompensas Disponibles</h2>
         <div className="space-y-4">
           {rewards.map((reward) => (
-            <RewardItem key={reward.id} reward={reward} customer={customerSession} />
+            <RewardItem key={reward.id} reward={reward} customer={customerSession} onRedeem={handleRedeemClick} />
           ))}
         </div>
       </section>
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="max-w-sm text-center">
+          <DialogHeader className="flex flex-col items-center">
+            <div className="p-4 bg-yellow-100 rounded-full mb-4 border-4 border-yellow-200">
+               {SelectedRewardIcon ? (
+                  <SelectedRewardIcon className="h-10 w-10 text-yellow-500" />
+               ) : (
+                  <Award className="h-10 w-10 text-yellow-500" />
+               )}
+            </div>
+            <DialogTitle className="text-2xl font-bold font-headline">¡Felicidades!</DialogTitle>
+            <DialogDescription className="text-base">
+              Desbloqueaste la recompensa:
+              <strong className="block text-lg text-foreground mt-1">{selectedReward?.name}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="my-6">
+            <p className="text-lg font-medium">
+              Muestra esta pantalla en el mostrador para validar tu premio.
+            </p>
+          </div>
+
+          <DialogFooter className="flex-col gap-2">
+            <Button size="lg" className="w-full" onClick={handleRedeemConfirm}>
+              <Sparkles className="mr-2 h-5 w-5" />
+              Canjear Ahora
+            </Button>
+            <p className="text-xs text-muted-foreground px-4">
+              No presiones 'Canjear Ahora' hasta que el personal del negocio te lo indique.
+            </p>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
