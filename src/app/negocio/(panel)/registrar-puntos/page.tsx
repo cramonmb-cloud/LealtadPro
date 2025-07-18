@@ -1,19 +1,19 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, User, Star, ScanLine, X, Search, Award } from 'lucide-react';
+import { Loader2, User, Star, ScanLine, X, Search, Award, Video, VideoOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/services/customerService';
 import { findCustomerByPhone, getCustomer, addPointsToCustomer } from '@/services/customerService';
 import { findCardByCode } from '@/services/loyaltyCardService';
-import QrScanner from 'react-qr-scanner';
+import { useZxing } from "react-zxing";
 
 
 export default function RegistrarPuntosPage() {
@@ -23,9 +23,26 @@ export default function RegistrarPuntosPage() {
     const [customer, setCustomer] = useState<Customer | null>(null);
     const [pointsToAdd, setPointsToAdd] = useState('');
     const [error, setError] = useState<string | null>(null);
-
-    const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
+    const [isPaused, setIsPaused] = useState(false);
+
+    const { ref, stream } = useZxing({
+        onResult(result) {
+            findCustomer(result.getText());
+            setIsPaused(true);
+        },
+        paused: isPaused,
+    });
+    
+    // Stop camera stream when component unmounts
+    useEffect(() => {
+        return () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        }
+    }, [stream]);
+
 
     const findCustomer = async (identifier: string) => {
         if (!identifier) return;
@@ -48,13 +65,16 @@ export default function RegistrarPuntosPage() {
 
             if (foundCustomer) {
                 setCustomer(foundCustomer);
+                setActiveTab("manual"); // Switch back to manual tab to show results
                 toast({ title: "Cliente Encontrado", description: `Mostrando datos de ${foundCustomer.fullName}.` });
             } else {
                 setError("No se encontró ningún cliente con ese código o número de celular.");
+                setIsPaused(false); // Allow scanning again
             }
         } catch (err) {
             console.error("Error finding customer:", err);
             setError("Ocurrió un error al buscar al cliente.");
+            setIsPaused(false); // Allow scanning again
         } finally {
             setLoading(false);
         }
@@ -62,12 +82,6 @@ export default function RegistrarPuntosPage() {
     
     const handleManualSearch = () => {
         findCustomer(searchValue);
-    };
-    
-    const handleQrScan = (result: { text: string } | null) => {
-       if (result) {
-            findCustomer(result.text);
-       }
     };
 
     const handleAddPoints = async () => {
@@ -94,20 +108,22 @@ export default function RegistrarPuntosPage() {
         setSearchValue('');
         setPointsToAdd('');
         setError(null);
+        setIsPaused(false); // Re-enable scanner
     };
 
-    // Effect to request camera permission when the "Escanear QR" tab is selected
-    const checkCamera = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            // Got permission, we can close the stream now, react-qr-scanner will open it again
-            stream.getTracks().forEach(track => track.stop());
-            setHasCameraPermission(true);
-        } catch (err) {
-            console.error("Camera access denied:", err);
-            setHasCameraPermission(false);
-        }
-    };
+    const CameraView = () => (
+        <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted">
+            <video ref={ref} className="w-full h-full object-cover"/>
+             {!stream && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
+                    <VideoOff className="h-10 w-10 mb-2"/>
+                    <p className="font-semibold">Cámara no disponible</p>
+                    <p className="text-sm text-center px-4">Por favor, permite el acceso a la cámara en tu navegador.</p>
+                </div>
+            )}
+            <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
+        </div>
+    )
 
 
     return (
@@ -173,7 +189,7 @@ export default function RegistrarPuntosPage() {
                                     <TabsTrigger value="manual">
                                         <Search className="mr-2 h-4 w-4" /> Ingreso Manual
                                     </TabsTrigger>
-                                    <TabsTrigger value="qr" onClick={checkCamera}>
+                                    <TabsTrigger value="qr">
                                         <ScanLine className="mr-2 h-4 w-4" /> Escanear QR
                                     </TabsTrigger>
                                 </TabsList>
@@ -196,26 +212,7 @@ export default function RegistrarPuntosPage() {
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="qr" className="pt-4">
-                                     {hasCameraPermission === false && (
-                                        <Alert variant="destructive">
-                                          <AlertTitle>Se Requiere Acceso a la Cámara</AlertTitle>
-                                          <AlertDescription>
-                                            Por favor, habilita el permiso de la cámara en tu navegador para usar el escáner QR.
-                                          </AlertDescription>
-                                        </Alert>
-                                    )}
-                                    {hasCameraPermission && activeTab === 'qr' && (
-                                        <div className="relative w-full aspect-square rounded-md overflow-hidden border">
-                                            <QrScanner
-                                                delay={500}
-                                                onScan={handleQrScan}
-                                                onError={(err: any) => console.error(err)}
-                                                constraints={{ video: { facingMode: 'environment' } }}
-                                                style={{ width: '100%', height: '100%' }}
-                                            />
-                                            <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
-                                        </div>
-                                    )}
+                                     {activeTab === 'qr' && <CameraView />}
                                 </TabsContent>
                                 {error && (
                                     <Alert variant="destructive" className="mt-4">
