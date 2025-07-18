@@ -34,6 +34,11 @@ export default function AjustesPage() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -80,7 +85,7 @@ export default function AjustesPage() {
     }
   };
 
-  if (!theme) {
+  if (!isMounted || !theme) {
     return null;
   }
 
