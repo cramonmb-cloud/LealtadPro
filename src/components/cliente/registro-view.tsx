@@ -13,6 +13,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { findCardByCode } from "@/services/loyaltyCardService";
 import { createCustomerAndAssignCard } from "@/services/customerService";
 import { getClient } from "@/services/clientService";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 export default function RegistroView() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function RegistroView() {
   
   const [cardCode, setCardCode] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState<string | null>(null);
+  const [businessLogo, setBusinessLogo] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export default function RegistroView() {
                 const business = await getClient(card.businessId);
                 if (business) {
                     setBusinessName(business.businessName);
+                    setBusinessLogo(business.logoUrl);
                 } else {
                     throw new Error("No se pudo encontrar el negocio asociado a esta tarjeta.");
                 }
@@ -114,7 +117,13 @@ export default function RegistroView() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4">
        <div className="flex flex-col items-center text-center gap-3 mb-8">
-        <Award className="h-12 w-12 text-primary" />
+        <Avatar className="h-20 w-20">
+            {businessLogo ? (
+                <AvatarImage src={businessLogo} alt={businessName || 'Logo'} />
+            ) : (
+                <AvatarFallback><Award className="h-10 w-10 text-primary" /></AvatarFallback>
+            )}
+        </Avatar>
         <h1 className="text-4xl font-bold font-headline text-primary">
           {businessName || 'Fidelidad App'}
         </h1>

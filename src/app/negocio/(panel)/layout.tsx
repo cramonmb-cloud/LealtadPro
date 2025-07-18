@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { Building, LogOut, LayoutDashboard, CreditCard, Settings, ScanLine, Users, Award } from "lucide-react";
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -16,6 +17,7 @@ export default function BusinessPanelLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [businessName, setBusinessName] = useState('Mi Negocio');
+  const [businessLogo, setBusinessLogo] = useState<string | undefined>(undefined);
   const [isMounted, setIsMounted] = useState(false);
   const [activeView, setActiveView] = useState(pathname);
 
@@ -23,7 +25,9 @@ export default function BusinessPanelLayout({
     setIsMounted(true);
     const session = localStorage.getItem('business-session');
     if (session) {
-      setBusinessName(JSON.parse(session).businessName);
+      const businessData = JSON.parse(session);
+      setBusinessName(businessData.businessName);
+      setBusinessLogo(businessData.logoUrl);
     } else {
       router.push('/negocio/login');
     }
@@ -76,7 +80,13 @@ export default function BusinessPanelLayout({
       <Sidebar>
         <SidebarHeader className="p-4">
           <div className="flex flex-col items-center text-center gap-2">
-             <Building className="h-8 w-8 text-primary" />
+             <Avatar className="h-16 w-16">
+                {businessLogo ? (
+                    <AvatarImage src={businessLogo} alt={businessName} />
+                ) : (
+                    <AvatarFallback><Building className="h-8 w-8 text-primary"/></AvatarFallback>
+                )}
+             </Avatar>
              <h1 className="text-xl font-bold font-headline text-primary break-words w-full">
                 {businessName}
              </h1>

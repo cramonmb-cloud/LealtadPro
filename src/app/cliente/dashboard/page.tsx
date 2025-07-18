@@ -21,6 +21,7 @@ export type CustomerSession = Customer & { card: LoyaltyCardType };
 export default function DashboardPage() {
   const [session, setSession] = useState<CustomerSession | null>(null);
   const [businessName, setBusinessName] = useState('Fidelidad App');
+  const [businessLogo, setBusinessLogo] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const { setTheme } = useTheme();
@@ -56,6 +57,7 @@ export default function DashboardPage() {
           if (business) {
             setTheme(business.theme || 'ocean');
             setBusinessName(business.businessName);
+            setBusinessLogo(business.logoUrl);
           } else {
             setTheme('ocean'); // Fallback to default theme
           }
@@ -88,7 +90,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Header businessName={businessName} />
+      <Header businessName={businessName} logoUrl={businessLogo} />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-1 flex justify-center lg:sticky lg:top-8">

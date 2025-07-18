@@ -9,15 +9,19 @@ import { Loader2, Award, Building, LogOut } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { getClient } from '@/services/clientService';
+
+type ProfileWithLogo = CustomerWithBusiness & { logoUrl?: string };
 
 export default function SeleccionarNegocioView() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
 
-    const [profiles, setProfiles] = useState<CustomerWithBusiness[]>([]);
+    const [profiles, setProfiles] = useState<ProfileWithLogo[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedProfile, setSelectedProfile] = useState<CustomerWithBusiness | null>(null);
+    const [selectedProfile, setSelectedProfile] = useState<ProfileWithLogo | null>(null);
 
     useEffect(() => {
         const phone = searchParams.get('phone');
@@ -31,15 +35,27 @@ export default function SeleccionarNegocioView() {
             setLoading(true);
             try {
                 const foundProfiles = await findCustomersByPhone(phone);
+                
                 if (foundProfiles.length === 0) {
                      toast({ variant: 'destructive', title: 'Error', description: 'No se encontraron perfiles con ese número.' });
                      router.push('/');
-                } else if (foundProfiles.length === 1) {
-                    // If there's only one, log them in directly
-                    handleSelectProfile(foundProfiles[0]);
-                } else {
-                    setProfiles(foundProfiles);
+                     return; // Early exit
                 }
+
+                // Enrich profiles with logos
+                const enrichedProfiles = await Promise.all(
+                    foundProfiles.map(async (profile) => {
+                        const business = await getClient(profile.card.businessId);
+                        return { ...profile, logoUrl: business?.logoUrl };
+                    })
+                );
+
+                if (enrichedProfiles.length === 1) {
+                    handleSelectProfile(enrichedProfiles[0]);
+                } else {
+                    setProfiles(enrichedProfiles);
+                }
+
             } catch (err) {
                  const errorMessage = err instanceof Error ? err.message : 'Ocurrió un error al buscar tus perfiles.';
                  toast({ variant: 'destructive', title: 'Error', description: errorMessage });
@@ -52,7 +68,7 @@ export default function SeleccionarNegocioView() {
         fetchProfiles();
     }, [searchParams, router, toast]);
 
-    const handleSelectProfile = (profile: CustomerWithBusiness) => {
+    const handleSelectProfile = (profile: ProfileWithLogo) => {
         setSelectedProfile(profile); // For loading state
         const customerSession = { ...profile.customer, card: profile.card };
         localStorage.setItem('customer-session', JSON.stringify(customerSession));
@@ -94,7 +110,13 @@ export default function SeleccionarNegocioView() {
                              {selectedProfile?.customer.id === profile.customer.id ? (
                                 <Loader2 className="mr-4 h-5 w-5 animate-spin" />
                              ) : (
-                                <Building className="mr-4 h-5 w-5 text-muted-foreground" />
+                                <Avatar className="mr-4 h-8 w-8">
+                                    {profile.logoUrl ? (
+                                        <AvatarImage src={profile.logoUrl} alt={profile.businessName} />
+                                    ) : (
+                                        <AvatarFallback><Building className="h-4 w-4 text-muted-foreground" /></AvatarFallback>
+                                    )}
+                                </Avatar>
                              )}
                             
                             <div className="flex-grow">

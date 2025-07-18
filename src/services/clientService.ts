@@ -12,6 +12,7 @@ export interface Client {
   user: string;
   status: 'active' | 'inactive';
   theme?: string; // Add theme preference for the business
+  logoUrl?: string; // Add logo URL for the business
   // Password is required for creation and authentication
   password?: string;
 }
