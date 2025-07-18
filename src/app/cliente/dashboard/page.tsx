@@ -19,6 +19,7 @@ export type CustomerSession = Customer & { card: LoyaltyCardType };
 
 export default function DashboardPage() {
   const [session, setSession] = useState<CustomerSession | null>(null);
+  const [businessName, setBusinessName] = useState('Fidelidad App');
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const { setTheme } = useTheme();
@@ -33,25 +34,26 @@ export default function DashboardPage() {
     const parsedSession: CustomerSession = JSON.parse(sessionData);
     setSession(parsedSession);
 
-    const fetchBusinessTheme = async () => {
+    const fetchBusinessData = async () => {
       try {
         if (parsedSession.card.businessId) {
           const business = await getClient(parsedSession.card.businessId);
-          if (business && business.theme) {
-            setTheme(business.theme);
+          if (business) {
+            setTheme(business.theme || 'ocean');
+            setBusinessName(business.businessName);
           } else {
-            setTheme('light'); // Fallback to default theme
+            setTheme('ocean'); // Fallback to default theme
           }
         }
       } catch (error) {
         console.error("Failed to fetch business theme, using default.", error);
-        setTheme('light'); // Fallback on error
+        setTheme('ocean'); // Fallback on error
       } finally {
         setLoading(false);
       }
     };
 
-    fetchBusinessTheme();
+    fetchBusinessData();
 
   }, [router, setTheme]);
 
@@ -66,7 +68,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Header />
+      <Header businessName={businessName} />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-1 flex justify-center lg:sticky lg:top-8">
