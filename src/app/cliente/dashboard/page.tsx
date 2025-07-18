@@ -13,8 +13,9 @@ import type { LoyaltyCard as LoyaltyCardType } from '@/services/loyaltyCardServi
 import { useTheme } from '@/hooks/use-theme';
 import { TransactionHistory } from '@/components/transaction-history';
 import { Separator } from '@/components/ui/separator';
+import { getClient } from '@/services/clientService';
 
-export type CustomerSession = Customer & { card: LoyaltyCardType; theme?: string };
+export type CustomerSession = Customer & { card: LoyaltyCardType };
 
 export default function DashboardPage() {
   const [session, setSession] = useState<CustomerSession | null>(null);
@@ -24,20 +25,34 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const sessionData = localStorage.getItem('customer-session');
-    if (sessionData) {
-      const parsedSession: CustomerSession = JSON.parse(sessionData);
-      
-      // Apply the theme saved in the session immediately on load
-      if (parsedSession.theme) {
-        setTheme(parsedSession.theme);
-      }
-      setSession(parsedSession);
-
-    } else {
-      // If no session, redirect to login
+    if (!sessionData) {
       router.push('/');
+      return;
     }
-    setLoading(false);
+    
+    const parsedSession: CustomerSession = JSON.parse(sessionData);
+    setSession(parsedSession);
+
+    const fetchBusinessTheme = async () => {
+      try {
+        if (parsedSession.card.businessId) {
+          const business = await getClient(parsedSession.card.businessId);
+          if (business && business.theme) {
+            setTheme(business.theme);
+          } else {
+            setTheme('light'); // Fallback to default theme
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch business theme, using default.", error);
+        setTheme('light'); // Fallback on error
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBusinessTheme();
+
   }, [router, setTheme]);
 
   if (loading || !session) {

@@ -10,7 +10,7 @@ import { Check, Loader2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import type { Client } from "@/services/clientService";
-import { updateClientTheme } from "@/services/clientService";
+import { getClient, updateClientTheme } from "@/services/clientService";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -31,16 +31,30 @@ export default function AjustesView() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const sessionData = localStorage.getItem('business-session');
-    if (sessionData) {
-      const parsedData: Client = JSON.parse(sessionData);
-      setBusinessData(parsedData);
-      // Set the theme based on the business's preference on load
-      if (parsedData.theme) {
-          setTheme(parsedData.theme);
-      }
-    }
-    setLoading(false);
+    const fetchBusinessData = async () => {
+        const sessionData = localStorage.getItem('business-session');
+        if (sessionData) {
+            const parsedData: Client = JSON.parse(sessionData);
+            try {
+                // Fetch the latest data from the server to ensure it's fresh
+                const freshData = await getClient(parsedData.id);
+                if (freshData) {
+                    setBusinessData(freshData);
+                    // Set the theme based on the business's preference on load
+                    if (freshData.theme) {
+                        setTheme(freshData.theme);
+                    }
+                } else {
+                     setBusinessData(parsedData); // fallback to session data
+                }
+            } catch (error) {
+                console.error("Failed to fetch fresh business data", error);
+                setBusinessData(parsedData); // fallback to session data
+            }
+        }
+        setLoading(false);
+    };
+    fetchBusinessData();
   }, [setTheme]);
 
   const handleThemeChange = async (newTheme: string) => {
@@ -75,8 +89,8 @@ export default function AjustesView() {
     });
   };
 
-  if (!theme) {
-    return null;
+  if (loading || !theme) {
+     return <div className="flex items-center justify-center h-48"><Loader2 className="h-8 w-8 animate-spin" /> Cargando...</div>;
   }
 
   return (
@@ -131,11 +145,7 @@ export default function AjustesView() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
-          {loading ? (
-            <div className="flex items-center justify-center h-24">
-              <Loader2 className="h-6 w-6 animate-spin" /> Cargando...
-            </div>
-          ) : businessData ? (
+          {businessData ? (
             <>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="grid gap-2">
