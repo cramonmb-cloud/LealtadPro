@@ -40,14 +40,14 @@ export default function AdminClientesPage() {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "No se pudieron cargar los clientes.",
+          description: "No se pudieron cargar los negocios.",
         });
       } finally {
         setLoading(false);
       }
     };
     fetchClients();
-  }, []);
+  }, [toast]);
 
   const handleToggleStatus = async (client: Client) => {
     const newStatus = client.status === 'active' ? 'inactive' : 'active';
@@ -56,14 +56,14 @@ export default function AdminClientesPage() {
       setClients(clients.map(c => (c.id === client.id ? { ...c, status: newStatus } : c)));
       toast({
           title: "Estado actualizado",
-          description: `El cliente ${client.businessName} ahora está ${newStatus === 'active' ? 'activo' : 'inactivo'}.`,
+          description: `El negocio ${client.businessName} ahora está ${newStatus === 'active' ? 'activo' : 'inactivo'}.`,
       });
     } catch (error) {
         console.error("Error updating client status: ", error);
         toast({
             variant: "destructive",
             title: "Error",
-            description: "No se pudo actualizar el estado del cliente.",
+            description: "No se pudo actualizar el estado del negocio.",
         });
     }
   };
@@ -76,15 +76,15 @@ export default function AdminClientesPage() {
         setClients(clients.filter(client => client.id !== clientToDelete.id));
         toast({
             variant: "destructive",
-            title: "Cliente Eliminado",
-            description: `El cliente ${clientToDelete.businessName} ha sido eliminado.`,
+            title: "Negocio Eliminado",
+            description: `El negocio ${clientToDelete.businessName} ha sido eliminado.`,
         });
     } catch (error) {
          console.error("Error deleting client: ", error);
          toast({
             variant: "destructive",
             title: "Error",
-            description: "No se pudo eliminar el cliente.",
+            description: "No se pudo eliminar el negocio.",
         });
     } finally {
         setClientToDelete(null);
@@ -96,22 +96,22 @@ export default function AdminClientesPage() {
     <main className="flex-grow p-4 md:p-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold">Administración de Clientes</h2>
+          <h2 className="text-2xl font-bold">Administración de Negocios</h2>
           <p className="text-muted-foreground">Gestiona los negocios que utilizan la plataforma.</p>
         </div>
         <Button asChild>
           <Link href="/admin/clientes/nuevo">
             <PlusCircle className="mr-2 h-4 w-4" />
-            Registrar Nuevo Cliente
+            Registrar Nuevo Negocio
           </Link>
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Clientes Registrados</CardTitle>
+          <CardTitle>Negocios Registrados</CardTitle>
           <CardDescription>
-            Lista de todos los clientes administradores en el sistema.
+            Lista de todos los negocios administradores en el sistema.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -130,13 +130,13 @@ export default function AdminClientesPage() {
                 <TableRow>
                     <TableCell colSpan={5} className="text-center h-24">
                         <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                        <p>Cargando clientes...</p>
+                        <p>Cargando negocios...</p>
                     </TableCell>
                 </TableRow>
               ) : clients.length === 0 ? (
                 <TableRow>
                     <TableCell colSpan={5} className="text-center h-24">
-                        No hay clientes registrados.
+                        No hay negocios registrados.
                     </TableCell>
                 </TableRow>
               ) : (
@@ -187,7 +187,7 @@ export default function AdminClientesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
             <AlertDialogDescription>
-                Esta acción no se puede deshacer. Esto eliminará permanentemente al cliente 
+                Esta acción no se puede deshacer. Esto eliminará permanentemente al negocio 
                 <span className="font-bold"> {clientToDelete?.businessName}</span> y borrará todos sus datos asociados.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -196,7 +196,7 @@ export default function AdminClientesPage() {
             <AlertDialogAction 
               className="bg-destructive hover:bg-destructive/90"
               onClick={handleDeleteConfirmed}>
-                Sí, eliminar cliente
+                Sí, eliminar negocio
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

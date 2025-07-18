@@ -44,12 +44,12 @@ export default function EditarClientePage() {
                 const { id: _, ...data } = clientData;
                 setFormData(data);
             } else {
-                toast({ variant: 'destructive', title: 'Error', description: 'Cliente no encontrado.' });
+                toast({ variant: 'destructive', title: 'Error', description: 'Negocio no encontrado.' });
                 router.push('/admin/clientes');
             }
         } catch (err) {
             console.error(err);
-            setError("No se pudieron cargar los datos del cliente.");
+            setError("No se pudieron cargar los datos del negocio.");
         } finally {
             setLoading(false);
         }
@@ -63,7 +63,7 @@ export default function EditarClientePage() {
     setError(null);
     try {
         await updateClient(id, formData);
-        toast({ title: "Cliente Actualizado", description: "Los datos se guardaron correctamente."});
+        toast({ title: "Negocio Actualizado", description: "Los datos se guardaron correctamente."});
         router.push("/admin/clientes");
     } catch (err) {
         console.error(err);
@@ -99,7 +99,7 @@ export default function EditarClientePage() {
       <div className="flex justify-center">
         <Card className="w-full max-w-2xl">
           <CardHeader>
-            <CardTitle>Editar Cliente: {formData.businessName}</CardTitle>
+            <CardTitle>Editar Negocio: {formData.businessName}</CardTitle>
             <CardDescription>
               Actualiza los datos del negocio en la plataforma.
             </CardDescription>
@@ -147,7 +147,7 @@ export default function EditarClientePage() {
             <CardFooter className="justify-end">
               <Button type="submit" disabled={updating}>
                 {updating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Actualizar Cliente
+                Actualizar Negocio
               </Button>
             </CardFooter>
           </form>
@@ -156,4 +156,3 @@ export default function EditarClientePage() {
     </main>
   );
 }
-

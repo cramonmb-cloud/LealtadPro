@@ -3,7 +3,7 @@
 
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Shield, Settings, Users, LayoutDashboard, LogOut } from "lucide-react";
+import { Shield, Settings, Users, LayoutDashboard, LogOut, Building } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
@@ -36,9 +36,9 @@ export default function AdminPanelLayout({
           </SidebarMenuItem>
           <SidebarMenuItem>
              <Link href="/admin/clientes" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Clientes" isActive={pathname.startsWith('/admin/clientes')}>
-                <Users />
-                Admin Clientes
+                <SidebarMenuButton as="a" tooltip="Negocios" isActive={pathname.startsWith('/admin/clientes')}>
+                <Building />
+                Negocios
                 </SidebarMenuButton>
              </Link>
           </SidebarMenuItem>

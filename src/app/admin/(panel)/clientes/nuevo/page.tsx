@@ -48,7 +48,7 @@ export default function NuevoClientePage() {
       });
       
       toast({
-        title: "Cliente Creado",
+        title: "Negocio Creado",
         description: `El negocio ${data.businessName} ha sido registrado exitosamente.`,
       });
       
@@ -82,7 +82,7 @@ export default function NuevoClientePage() {
       <div className="flex justify-center">
         <Card className="w-full max-w-2xl">
           <CardHeader>
-            <CardTitle>Registrar Nuevo Cliente</CardTitle>
+            <CardTitle>Registrar Nuevo Negocio</CardTitle>
             <CardDescription>
               Completa los datos para dar de alta un nuevo negocio en la plataforma.
             </CardDescription>
@@ -134,7 +134,7 @@ export default function NuevoClientePage() {
             <CardFooter className="justify-end">
               <Button type="submit" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Cliente
+                Guardar Negocio
               </Button>
             </CardFooter>
           </form>
