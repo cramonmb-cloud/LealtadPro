@@ -14,9 +14,9 @@ import { getFooterSettings, saveFooterSettings } from "@/services/settingsServic
 import { useToast } from "@/hooks/use-toast";
 
 const themes = [
-  { name: "light", label: "Claro (Default)", bg: "#F3F4F6", primary: "#8B5CF6" },
+  { name: "light", label: "Claro", bg: "#F3F4F6", primary: "#8B5CF6" },
   { name: "dark", label: "Oscuro", bg: "#111827", primary: "#A78BFA" },
-  { name: "ocean", label: "Océano", bg: "#EFF6FF", primary: "#3B82F6" },
+  { name: "ocean", label: "Océano (Default)", bg: "#EFF6FF", primary: "#3B82F6" },
   { name: "forest", label: "Bosque", bg: "#ECFDF5", primary: "#10B981" },
   { name: "sunset", label: "Atardecer", bg: "#FFF7ED", primary: "#EF4444" },
   { name: "desert", label: "Desierto", bg: "#FFFBEB", primary: "#EA580C" },

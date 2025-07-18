@@ -48,7 +48,7 @@ export const addClient = async (clientData: Omit<Client, 'id'>) => {
     // Set a default theme for new clients
     const dataToSave = {
         ...clientData,
-        theme: clientData.theme || 'light' 
+        theme: clientData.theme || 'ocean' 
     };
     const docRef = await addDoc(clientsCollectionRef, dataToSave);
     return docRef.id;
