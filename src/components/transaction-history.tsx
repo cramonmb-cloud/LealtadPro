@@ -17,26 +17,26 @@ const renderMovementDetails = (tx: PointTransaction) => {
     switch (tx.type) {
         case 'points':
             return (
-                <>
+                <div className="flex items-center gap-2 font-medium text-green-600">
                     <Star className="h-4 w-4 text-yellow-500" />
-                    <span className="text-green-600">+{tx.pointsAdded?.toLocaleString() || 0}</span>
-                </>
+                    <span>+{tx.pointsAdded?.toLocaleString() || 0}</span>
+                </div>
             );
         case 'visit':
             return (
-                <>
+                <div className="flex items-center gap-2 font-medium text-blue-600">
                     <Footprints className="h-4 w-4 text-primary/80" />
-                    <span className="text-blue-600">+{tx.visitsAdded?.toLocaleString() || 0}</span>
-                </>
+                    <span>+{tx.visitsAdded?.toLocaleString() || 0}</span>
+                </div>
             );
         case 'redemption':
             return (
-                 <>
+                 <div className="flex items-center gap-2 font-medium text-red-600">
                     <Gift className="h-4 w-4 text-destructive" />
-                    <span className="text-red-600">
+                    <span>
                         -{(tx.pointsSpent || tx.visitsSpent)?.toLocaleString() || 0}
                     </span>
-                </>
+                </div>
             );
         default:
             return null;
@@ -124,9 +124,7 @@ export function TransactionHistory({ customerId }: TransactionHistoryProps) {
                                     {renderMovementTitle(tx)}
                                 </TableCell>
                                 <TableCell>
-                                    <div className="flex items-center gap-2 font-medium">
-                                       {renderMovementDetails(tx)}
-                                    </div>
+                                    {renderMovementDetails(tx)}
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2 text-muted-foreground">

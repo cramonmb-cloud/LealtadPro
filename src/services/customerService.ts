@@ -175,14 +175,9 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
     
     await batch.commit();
 
-    const updatedDoc = await getDoc(customerRef);
-    if (!updatedDoc.exists()) throw new Error("Failed to retrieve updated customer.");
-
-    const updatedData = updatedDoc.data();
-    return {
-        ...currentCustomer,
-        points: updatedData.points
-    };
+    const updatedCustomer = await getCustomer(customerId);
+    if (!updatedCustomer) throw new Error("Failed to retrieve updated customer.");
+    return updatedCustomer;
 };
 
 // Add visits to a customer's count and log the transaction
@@ -207,14 +202,9 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
 
     await batch.commit();
 
-    const updatedDoc = await getDoc(customerRef);
-    if (!updatedDoc.exists()) throw new Error("Failed to retrieve updated customer.");
-    
-    const updatedData = updatedDoc.data();
-    return {
-        ...currentCustomer,
-        visits: updatedData.visits
-    };
+    const updatedCustomer = await getCustomer(customerId);
+    if (!updatedCustomer) throw new Error("Failed to retrieve updated customer.");
+    return updatedCustomer;
 }
 
 export const redeemRewardForCustomer = async (customerId: string, reward: Reward): Promise<Customer> => {
@@ -260,7 +250,10 @@ export const redeemRewardForCustomer = async (customerId: string, reward: Reward
 
 // Get all transactions for a specific customer
 export const getPointTransactionsForCustomer = async (customerId: string): Promise<PointTransaction[]> => {
-    const q = query(transactionsCollectionRef, where("customerId", "==", customerId));
+    const q = query(transactionsCollectionRef, 
+        where("customerId", "==", customerId),
+        orderBy("timestamp", "desc")
+    );
     const querySnapshot = await getDocs(q);
 
     const transactions = querySnapshot.docs.map(doc => {
@@ -270,7 +263,7 @@ export const getPointTransactionsForCustomer = async (customerId: string): Promi
         return { id: doc.id, ...data, timestamp } as PointTransaction;
     });
 
-    return transactions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+    return transactions;
 };
 
 // Get all customers for a specific business that have been assigned a card
