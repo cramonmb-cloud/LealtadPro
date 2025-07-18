@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs } from "firebase/firestore";
 import { findCardByCode, assignCardToCustomer } from './loyaltyCardService';
 
 export interface Customer {
@@ -35,6 +35,23 @@ export const getCustomer = async (id: string): Promise<Customer | null> => {
         return null;
     }
 };
+
+// Find a customer by their phone number
+export const findCustomerByPhone = async (phone: string): Promise<Customer | null> => {
+    const q = query(customersCollectionRef, where("phone", "==", phone), limit(1));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return null;
+    }
+    
+    const customerDoc = querySnapshot.docs[0];
+    const data = customerDoc.data();
+    const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date();
+
+    return { id: customerDoc.id, ...data, createdAt } as Customer;
+};
+
 
 export const createCustomerAndAssignCard = async (customerData: NewCustomerData) => {
     const { fullName, phone, cardCode } = customerData;

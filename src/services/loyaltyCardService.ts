@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp, limit, doc, updateDoc, writeBatch, deleteDoc, orderBy } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, Timestamp, limit, doc, updateDoc, writeBatch, deleteDoc, getDoc } from "firebase/firestore";
 
 export interface LoyaltyCard {
   id: string;
@@ -48,11 +48,11 @@ export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> 
 
     const cardDoc = querySnapshot.docs[0];
     const data = cardDoc.data();
-
-    // Safely handle the generatedAt field. If it doesn't exist, it will be undefined.
+    
+    // Safely handle the generatedAt field.
     const generatedAt = data.generatedAt instanceof Timestamp
         ? data.generatedAt.toDate()
-        : undefined;
+        : new Date(); // Fallback for safety, though all new cards should have it.
 
     return {
         id: cardDoc.id,
@@ -60,6 +60,20 @@ export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> 
         generatedAt,
     } as LoyaltyCard;
 }
+
+// Get a single card by its ID
+export const getCardById = async (id: string): Promise<LoyaltyCard | null> => {
+    const docRef = doc(db, "loyaltyCards", id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+        const data = docSnap.data();
+        const generatedAt = data.generatedAt instanceof Timestamp ? data.generatedAt.toDate() : new Date();
+        return { id: docSnap.id, ...data, generatedAt } as LoyaltyCard;
+    } else {
+        return null;
+    }
+};
 
 
 // Assign a card to a customer
@@ -93,20 +107,21 @@ export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
 export const addCardsBatch = async (businessId: string, count: number): Promise<LoyaltyCard[]> => {
     const batch = writeBatch(db);
     const addedCards: LoyaltyCard[] = [];
+    const generationTime = Timestamp.now();
 
     for (let i = 0; i < count; i++) {
-        const docRef = doc(loyaltyCardsCollectionRef);
+        const docRef = doc(collection(db, "loyaltyCards"));
         const newCardData = {
             code: generateRandomCode(),
             businessId,
-            generatedAt: Timestamp.now(),
+            generatedAt: generationTime,
             status: 'Unassigned' as const,
         };
         batch.set(docRef, newCardData);
         addedCards.push({
             id: docRef.id,
             ...newCardData,
-            generatedAt: newCardData.generatedAt.toDate(),
+            generatedAt: generationTime.toDate(),
         });
     }
 
