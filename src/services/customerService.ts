@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment } from "firebase/firestore";
 import { findCardByCode, assignCardToCustomer } from './loyaltyCardService';
 
 export interface Customer {
@@ -84,4 +84,22 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
         customerId: customerDocRef.id,
         cardId: card.id,
     };
+};
+
+// Add points to a customer's balance
+export const addPointsToCustomer = async (customerId: string, pointsToAdd: number): Promise<number> => {
+    const customerRef = doc(db, "customers", customerId);
+
+    // Atomically increment the points
+    await updateDoc(customerRef, {
+        points: increment(pointsToAdd)
+    });
+
+    // Get the updated document to return the new total
+    const updatedDoc = await getDoc(customerRef);
+    if (updatedDoc.exists()) {
+        return updatedDoc.data().points;
+    } else {
+        throw new Error("Customer not found after update.");
+    }
 };

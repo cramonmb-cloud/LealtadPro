@@ -3,7 +3,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Building, LogOut, LayoutDashboard, CreditCard, Settings } from "lucide-react";
+import { Building, LogOut, LayoutDashboard, CreditCard, Settings, ScanLine } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -56,6 +56,14 @@ export default function BusinessPanelLayout({
                 Dashboard
                 </SidebarMenuButton>
             </Link>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+             <Link href="/negocio/registrar-puntos" legacyBehavior passHref>
+                <SidebarMenuButton as="a" tooltip="Registrar Puntos" isActive={pathname.startsWith('/negocio/registrar-puntos')}>
+                <ScanLine />
+                Registrar Puntos
+                </SidebarMenuButton>
+             </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
              <Link href="/negocio/tarjetas" legacyBehavior passHref>
