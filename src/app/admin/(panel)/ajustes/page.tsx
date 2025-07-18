@@ -2,11 +2,17 @@
 "use client";
 
 import { useTheme } from "@/hooks/use-theme";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Check } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import type { FooterSettings } from "@/services/settingsService";
+import { getFooterSettings, saveFooterSettings } from "@/services/settingsService";
+import { useToast } from "@/hooks/use-toast";
 
-// Using hex codes for inline styles to avoid Tailwind class purging and theme conflicts.
 const themes = [
   { name: "light", label: "Claro (Default)", bg: "#F3F4F6", primary: "#8B5CF6" },
   { name: "dark", label: "Oscuro", bg: "#111827", primary: "#A78BFA" },
@@ -19,22 +25,72 @@ const themes = [
 
 export default function AjustesPage() {
   const { theme, setTheme } = useTheme();
+  const { toast } = useToast();
+  const [footerSettings, setFooterSettings] = useState<FooterSettings>({
+    copyright: '',
+    facebookUrl: '',
+    twitterUrl: '',
+    instagramUrl: '',
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  // We wait until the theme is resolved on the client before rendering the component
-  // to prevent hydration mismatch. This is the simplest and most reliable way.
+  useEffect(() => {
+    const fetchSettings = async () => {
+      setLoading(true);
+      try {
+        const settings = await getFooterSettings();
+        setFooterSettings(settings);
+      } catch (error) {
+        console.error("Error fetching settings: ", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "No se pudieron cargar los ajustes del pie de página.",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchSettings();
+  }, [toast]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFooterSettings(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSaveFooterSettings = async () => {
+    setSaving(true);
+    try {
+      await saveFooterSettings(footerSettings);
+      toast({
+        title: "Ajustes Guardados",
+        description: "El pie de página se ha actualizado correctamente.",
+      });
+    } catch (error) {
+      console.error("Error saving settings: ", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudieron guardar los ajustes del pie de página.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (!theme) {
-    return null; 
+    return null;
   }
 
   return (
-    <main className="flex-grow p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold">Ajustes Generales</h2>
-          <p className="text-muted-foreground">
-            Personaliza la apariencia de la plataforma.
-          </p>
-        </div>
+    <main className="flex-grow p-4 md:p-8 space-y-8">
+      <div>
+        <h2 className="text-2xl font-bold">Ajustes Generales</h2>
+        <p className="text-muted-foreground">
+          Personaliza la apariencia y el contenido de la plataforma.
+        </p>
       </div>
 
       <Card>
@@ -70,6 +126,49 @@ export default function AjustesPage() {
             ))}
           </div>
         </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Ajustes del Pie de Página</CardTitle>
+          <CardDescription>
+            Configura los enlaces de redes sociales y el texto de copyright.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6">
+          {loading ? (
+            <div className="flex items-center justify-center h-24">
+              <Loader2 className="h-6 w-6 animate-spin" /> Cargando...
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="copyright">Texto de Copyright</Label>
+                <Input id="copyright" name="copyright" value={footerSettings.copyright} onChange={handleInputChange} placeholder="© 2025 Fidelidad App. Todos los derechos reservados."/>
+              </div>
+              <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="facebookUrl">URL de Facebook</Label>
+                  <Input id="facebookUrl" name="facebookUrl" value={footerSettings.facebookUrl} onChange={handleInputChange} placeholder="https://facebook.com/..."/>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="twitterUrl">URL de Twitter</Label>
+                  <Input id="twitterUrl" name="twitterUrl" value={footerSettings.twitterUrl} onChange={handleInputChange} placeholder="https://twitter.com/..."/>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="instagramUrl">URL de Instagram</Label>
+                  <Input id="instagramUrl" name="instagramUrl" value={footerSettings.instagramUrl} onChange={handleInputChange} placeholder="https://instagram.com/..."/>
+                </div>
+              </div>
+            </>
+          )}
+        </CardContent>
+        <CardFooter className="justify-end">
+          <Button onClick={handleSaveFooterSettings} disabled={saving || loading}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Guardar Ajustes del Pie de Página
+          </Button>
+        </CardFooter>
       </Card>
     </main>
   );
