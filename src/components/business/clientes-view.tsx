@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Eye, Calendar, Star, Search, User, Footprints } from "lucide-react";
+import { Loader2, Eye, Calendar, Star, Search, User, Footprints, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -12,6 +12,50 @@ import { useToast } from "@/hooks/use-toast";
 import type { Customer, PointTransaction } from "@/services/customerService";
 import { getAssignedCustomersByBusiness, getPointTransactionsForCustomer } from "@/services/customerService";
 import { Badge } from "@/components/ui/badge";
+
+const renderMovementDetails = (tx: PointTransaction) => {
+    switch (tx.type) {
+        case 'points':
+            return (
+                <div className="flex items-center gap-2 font-medium text-green-600">
+                    <Star className="h-4 w-4 text-yellow-500" />
+                    <span>+{tx.pointsAdded?.toLocaleString() || 0}</span>
+                </div>
+            );
+        case 'visit':
+            return (
+                <div className="flex items-center gap-2 font-medium text-blue-600">
+                    <Footprints className="h-4 w-4 text-primary/80" />
+                    <span>+{tx.visitsAdded?.toLocaleString() || 0}</span>
+                </div>
+            );
+        case 'redemption':
+            return (
+                 <div className="flex items-center gap-2 font-medium text-red-600">
+                    <Gift className="h-4 w-4 text-destructive" />
+                    <span>
+                        -{(tx.pointsSpent || tx.visitsSpent)?.toLocaleString() || 0}
+                    </span>
+                </div>
+            );
+        default:
+            return null;
+    }
+}
+
+const renderMovementTitle = (tx: PointTransaction) => {
+    switch (tx.type) {
+        case 'points':
+            return 'Puntos Acumulados';
+        case 'visit':
+            return 'Visita Registrada';
+        case 'redemption':
+            return `Canje: ${tx.rewardName || 'Recompensa'}`;
+        default:
+            return 'Movimiento';
+    }
+}
+
 
 export default function ClientesView() {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -160,16 +204,16 @@ export default function ClientesView() {
       </Card>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Historial de {selectedCustomer?.fullName}</DialogTitle>
             <DialogDescription>
-              Aquí se muestran todas las transacciones de puntos para este cliente.
+              Aquí se muestran todas las transacciones para este cliente.
               <br />
               Código de Tarjeta: <Badge variant="secondary">{selectedCustomer?.loyaltyCardCode}</Badge>
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-4 max-h-80 overflow-y-auto">
+          <div className="mt-4 max-h-[60vh] overflow-y-auto">
             {loadingHistory ? (
               <div className="flex justify-center items-center h-24">
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -180,24 +224,25 @@ export default function ClientesView() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Puntos</TableHead>
+                    <TableHead>Movimiento</TableHead>
+                    <TableHead>Cantidad</TableHead>
                     <TableHead>Fecha</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {history.map((tx) => (
                     <TableRow key={tx.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                           <Star className="h-4 w-4 text-yellow-400" />
-                           <span className="font-medium">+{tx.pointsAdded}</span>
-                        </div>
+                      <TableCell className="font-medium capitalize">
+                          {renderMovementTitle(tx)}
                       </TableCell>
                       <TableCell>
-                         <div className="flex items-center gap-2">
-                           <Calendar className="h-4 w-4 text-muted-foreground" />
-                           <span>{tx.timestamp.toLocaleString()}</span>
-                         </div>
+                          {renderMovementDetails(tx)}
+                      </TableCell>
+                      <TableCell>
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                              <Calendar className="h-4 w-4" />
+                              <span>{tx.timestamp ? tx.timestamp.toLocaleString() : '-'}</span>
+                          </div>
                       </TableCell>
                     </TableRow>
                   ))}
