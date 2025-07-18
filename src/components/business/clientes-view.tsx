@@ -1,11 +1,12 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Eye, Calendar, Star } from "lucide-react";
+import { Loader2, Eye, Calendar, Star, Search, User, Footprints } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import type { Customer, PointTransaction } from "@/services/customerService";
@@ -16,6 +17,7 @@ export default function ClientesView() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [businessId, setBusinessId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -53,6 +55,17 @@ export default function ClientesView() {
     fetchCustomers();
   }, [businessId, toast]);
 
+  const filteredCustomers = useMemo(() => {
+    if (!searchTerm) {
+      return customers;
+    }
+    return customers.filter(customer =>
+      customer.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (customer.loyaltyCardCode && customer.loyaltyCardCode.includes(searchTerm)) ||
+      customer.phone.includes(searchTerm)
+    );
+  }, [customers, searchTerm]);
+
   const handleViewHistory = async (customer: Customer) => {
     setSelectedCustomer(customer);
     setIsModalOpen(true);
@@ -83,14 +96,25 @@ export default function ClientesView() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-4">
+             <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    placeholder="Buscar por nombre, código o celular..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                />
+            </div>
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Nombre Completo</TableHead>
                 <TableHead>Cód. Tarjeta</TableHead>
+                <TableHead>Puntos</TableHead>
+                <TableHead>Visitas</TableHead>
                 <TableHead>Teléfono</TableHead>
-                <TableHead>Puntos Actuales</TableHead>
-                <TableHead>Fecha de Registro</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
@@ -102,22 +126,25 @@ export default function ClientesView() {
                     <p>Cargando clientes...</p>
                   </TableCell>
                 </TableRow>
-              ) : customers.length === 0 ? (
+              ) : filteredCustomers.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center h-24">
-                    Aún no tienes clientes registrados en tu programa.
+                    {searchTerm ? "No se encontraron clientes con ese criterio." : "Aún no tienes clientes registrados en tu programa."}
                   </TableCell>
                 </TableRow>
               ) : (
-                customers.map((customer) => (
+                filteredCustomers.map((customer) => (
                   <TableRow key={customer.id}>
-                    <TableCell className="font-medium">{customer.fullName}</TableCell>
+                    <TableCell className="font-medium flex items-center gap-2">
+                        <User className="h-4 w-4 text-muted-foreground"/>
+                        {customer.fullName}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-mono">{customer.loyaltyCardCode}</Badge>
                     </TableCell>
+                    <TableCell className="font-medium">{customer.points.toLocaleString()}</TableCell>
+                    <TableCell className="font-medium">{customer.visits.toLocaleString()}</TableCell>
                     <TableCell>{customer.phone}</TableCell>
-                    <TableCell>{customer.points.toLocaleString()}</TableCell>
-                    <TableCell>{customer.createdAt.toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
                        <Button variant="outline" size="sm" onClick={() => handleViewHistory(customer)}>
                           <Eye className="mr-2 h-4 w-4" />
