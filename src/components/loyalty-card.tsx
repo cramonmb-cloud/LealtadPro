@@ -1,23 +1,23 @@
 
+"use client";
+
 import { useState, useEffect, useRef } from "react";
 import QRCode from "react-qr-code";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { getLoyaltyTier, getNextTier } from '@/lib/loyalty';
-import { Star, Phone, Pencil } from 'lucide-react';
+import { getLoyaltyTier } from '@/lib/loyalty';
+import { Star, Phone, Pencil, Footprints } from 'lucide-react';
 import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import { cn } from "@/lib/utils";
 
 export function LoyaltyCard({ customerSession }: { customerSession: CustomerSession }) {
-  const { id, fullName, phone, points, card } = customerSession;
+  const { id, fullName, phone, points, visits, card } = customerSession;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [avatarSrc, setAvatarSrc] = useState('https://placehold.co/100x100.png');
   const [isHovering, setIsHovering] = useState(false);
 
-  // On component mount, try to load the saved avatar from localStorage
   useEffect(() => {
     const savedAvatar = localStorage.getItem(`avatar-${id}`);
     if (savedAvatar) {
@@ -26,11 +26,6 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
   }, [id]);
   
   const currentTier = getLoyaltyTier(points);
-  const nextTier = getNextTier(points);
-
-  const progress = nextTier
-    ? ((points - currentTier.minPoints) / (nextTier.minPoints - currentTier.minPoints)) * 100
-    : 100;
 
   const handleEditClick = () => {
     fileInputRef.current?.click();
@@ -42,7 +37,6 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
       const reader = new FileReader();
       reader.onloadend = () => {
         const base64String = reader.result as string;
-        // Save to localStorage and update state
         localStorage.setItem(`avatar-${id}`, base64String);
         setAvatarSrc(base64String);
       };
@@ -97,10 +91,17 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
                 </Badge>
             </div>
              <div className='text-right'>
-                <p className="text-sm text-muted-foreground font-body">Balance de Puntos</p>
-                <p className="text-4xl font-bold font-headline text-primary tracking-tighter">
-                    {points.toLocaleString()}
-                </p>
+                <p className="text-sm text-muted-foreground font-body">Balance</p>
+                <div className="flex items-center justify-end gap-4 mt-1">
+                    <div className="flex items-center gap-1.5">
+                       <Star className="w-5 h-5 text-yellow-500" />
+                       <p className="text-2xl font-bold font-headline text-primary tracking-tighter">{points.toLocaleString()}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                       <Footprints className="w-5 h-5 text-primary/80" />
+                       <p className="text-2xl font-bold font-headline text-primary tracking-tighter">{visits.toLocaleString()}</p>
+                    </div>
+                </div>
             </div>
         </div>
         
@@ -114,20 +115,9 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
         </div>
 
         <CardDescription className="text-center mt-2 text-xs font-body">
-            Muestra este código QR para acumular puntos. Tu código: <span className="font-mono">{card.code}</span>
+            Muestra este código QR para acumular puntos y visitas. Tu código: <span className="font-mono">{card.code}</span>
         </CardDescription>
       </CardContent>
-      {nextTier && (
-        <CardFooter className="flex flex-col gap-2 p-6 pt-0 bg-primary/5">
-          <div className="w-full">
-            <p className="text-xs text-muted-foreground mb-2 text-center font-body">
-              A {nextTier.minPoints - points} puntos de ser{' '}
-              <span className="font-bold text-foreground font-headline">{nextTier.name}</span>
-            </p>
-            <Progress value={progress} className="h-2 bg-primary/20" />
-          </div>
-        </CardFooter>
-      )}
     </Card>
   );
 }

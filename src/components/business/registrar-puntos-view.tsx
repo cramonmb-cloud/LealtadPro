@@ -6,12 +6,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, User, Star, ScanLine, X, Search, Award, Camera } from 'lucide-react';
+import { Loader2, User, Star, ScanLine, X, Search, Award, Camera, Footprints } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/services/customerService';
-import { findCustomersByPhone, getCustomer, addPointsToCustomer } from '@/services/customerService';
+import { findCustomersByPhone, getCustomer, addPointsToCustomer, addVisitToCustomer } from '@/services/customerService';
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { useZxing } from "react-zxing";
 
@@ -22,6 +22,7 @@ export default function RegistrarPuntosView() {
     const [loading, setLoading] = useState(false);
     const [customer, setCustomer] = useState<Customer | null>(null);
     const [pointsToAdd, setPointsToAdd] = useState('');
+    const [visitsToAdd, setVisitsToAdd] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
     const [isScanning, setIsScanning] = useState(false);
@@ -43,7 +44,6 @@ export default function RegistrarPuntosView() {
         try {
             let foundCustomer: Customer | null = null;
             
-            // Try searching by phone first
             const profiles = await findCustomersByPhone(identifier);
             const profileForThisBusiness = profiles.find(p => p.card.businessId === businessId);
 
@@ -51,10 +51,8 @@ export default function RegistrarPuntosView() {
                 foundCustomer = profileForThisBusiness.customer;
             }
 
-            // If not found, try searching by card code
             if (!foundCustomer) {
                 const card = await findCardByCode(identifier);
-                // Ensure the card belongs to the current business
                 if (card && card.customerId && card.businessId === businessId) {
                     foundCustomer = await getCustomer(card.customerId);
                 }
@@ -62,8 +60,8 @@ export default function RegistrarPuntosView() {
 
             if (foundCustomer) {
                 setCustomer(foundCustomer);
-                setActiveTab("manual"); // Switch back to manual tab to show results
-                setIsScanning(false); // Stop scanning
+                setActiveTab("manual");
+                setIsScanning(false);
                 toast({ title: "Cliente Encontrado", description: `Mostrando datos de ${foundCustomer.fullName}.` });
             } else {
                 setError("No se encontró ningún cliente en este negocio con ese código o número de celular.");
@@ -80,31 +78,52 @@ export default function RegistrarPuntosView() {
         findCustomer(searchValue);
     };
 
-    const handleAddPoints = async () => {
-        if (!customer || !pointsToAdd || +pointsToAdd <= 0) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Por favor, ingrese una cantidad de puntos válida.' });
+    const handleAddPointsAndVisits = async () => {
+        if (!customer) return;
+        const points = Number(pointsToAdd);
+        const visits = Number(visitsToAdd);
+
+        if (isNaN(points) || isNaN(visits) || (points <= 0 && visits <= 0)) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Por favor, ingrese una cantidad válida de puntos o visitas.' });
             return;
         }
+
         setLoading(true);
         try {
-            const newTotalPoints = await addPointsToCustomer(customer.id, +pointsToAdd);
-            setCustomer(prev => prev ? { ...prev, points: newTotalPoints } : null);
-            toast({ title: "¡Éxito!", description: `${pointsToAdd} puntos han sido acreditados a ${customer.fullName}.` });
+            let updatedCustomer = { ...customer };
+            let messages: string[] = [];
+
+            if (points > 0) {
+                const newTotalPoints = await addPointsToCustomer(customer.id, points);
+                updatedCustomer.points = newTotalPoints;
+                messages.push(`${points} puntos acreditados`);
+            }
+            if (visits > 0) {
+                const newTotalVisits = await addVisitToCustomer(customer.id, visits);
+                updatedCustomer.visits = newTotalVisits;
+                messages.push(`${visits} visita(s) registrada(s)`);
+            }
+
+            setCustomer(updatedCustomer);
+            toast({ title: "¡Éxito!", description: `${messages.join(' y ')} para ${customer.fullName}.` });
             setPointsToAdd('');
+            setVisitsToAdd('');
         } catch (err) {
-            console.error("Error adding points:", err);
-            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron acreditar los puntos.' });
+            console.error("Error adding points/visits:", err);
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron registrar los datos.' });
         } finally {
             setLoading(false);
         }
     };
 
+
     const resetCustomer = () => {
         setCustomer(null);
         setSearchValue('');
         setPointsToAdd('');
+        setVisitsToAdd('');
         setError(null);
-        setIsScanning(true); // Re-enable scanner if user was on that tab
+        setIsScanning(true);
     };
     
     useEffect(() => {
@@ -166,8 +185,8 @@ export default function RegistrarPuntosView() {
         <div className="flex justify-center">
             <Card className="w-full max-w-lg">
                 <CardHeader>
-                    <CardTitle>Registrar Puntos</CardTitle>
-                    <CardDescription>Busca al cliente para acreditarle sus puntos de visita.</CardDescription>
+                    <CardTitle>Registrar Visita o Puntos</CardTitle>
+                    <CardDescription>Busca al cliente para acreditarle una visita o puntos de compra.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {customer ? (
@@ -179,7 +198,7 @@ export default function RegistrarPuntosView() {
                                 </Button>
                             </div>
                             <div className="p-4 border rounded-lg bg-background/50 space-y-4">
-                                    <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-3">
                                     <div className="p-2 bg-muted rounded-full">
                                         <User className="h-6 w-6 text-primary" />
                                     </div>
@@ -188,34 +207,57 @@ export default function RegistrarPuntosView() {
                                         <p className="text-sm text-muted-foreground">{customer.phone}</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-6">
+                                    <div className="flex items-center gap-3">
                                         <div className="p-2 bg-muted rounded-full">
-                                        <Award className="h-6 w-6 text-primary" />
+                                            <Award className="h-6 w-6 text-primary" />
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-lg">{customer.points.toLocaleString()} Puntos</p>
+                                            <p className="text-sm text-muted-foreground">Balance Actual</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className="font-bold text-lg">{customer.points.toLocaleString()} Puntos</p>
-                                        <p className="text-sm text-muted-foreground">Balance Actual</p>
+                                     <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-muted rounded-full">
+                                            <Footprints className="h-6 w-6 text-primary" />
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-lg">{customer.visits.toLocaleString()} Visitas</p>
+                                            <p className="text-sm text-muted-foreground">Total</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="points" className="text-base">Puntos a Acreditar</Label>
-                                <div className="flex items-center gap-2">
-                                    <Input
-                                        id="points"
-                                        type="number"
-                                        placeholder="Ej: 100"
-                                        value={pointsToAdd}
-                                        onChange={(e) => setPointsToAdd(e.target.value)}
-                                        className="text-lg h-12"
-                                        min="1"
-                                    />
-                                    <Button size="lg" onClick={handleAddPoints} disabled={loading}>
-                                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Star className="mr-2 h-5 w-5" />}
-                                        Acreditar
-                                    </Button>
-                                </div>
+                            <div className="space-y-4">
+                               <div className="grid md:grid-cols-2 gap-4">
+                                  <div className="space-y-2">
+                                      <Label htmlFor="points">Puntos a Acreditar</Label>
+                                      <Input
+                                          id="points"
+                                          type="number"
+                                          placeholder="Ej: 100"
+                                          value={pointsToAdd}
+                                          onChange={(e) => setPointsToAdd(e.target.value)}
+                                          min="0"
+                                      />
+                                  </div>
+                                   <div className="space-y-2">
+                                      <Label htmlFor="visits">Visitas a Registrar</Label>
+                                      <Input
+                                          id="visits"
+                                          type="number"
+                                          placeholder="Ej: 1"
+                                          value={visitsToAdd}
+                                          onChange={(e) => setVisitsToAdd(e.target.value)}
+                                          min="0"
+                                      />
+                                  </div>
+                               </div>
+                               <Button size="lg" className="w-full" onClick={handleAddPointsAndVisits} disabled={loading}>
+                                  {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Star className="mr-2 h-5 w-5" />}
+                                  Acreditar
+                               </Button>
                             </div>
                         </div>
                     ) : (

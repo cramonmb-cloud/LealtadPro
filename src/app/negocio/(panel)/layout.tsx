@@ -3,7 +3,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Building, LogOut, LayoutDashboard, CreditCard, Settings, ScanLine, Users } from "lucide-react";
+import { Building, LogOut, LayoutDashboard, CreditCard, Settings, ScanLine, Users, Award } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -60,8 +60,9 @@ export default function BusinessPanelLayout({
 
   const menuItems = [
     { href: "/negocio/dashboard", tooltip: "Dashboard", icon: LayoutDashboard, label: "Dashboard" },
-    { href: "/negocio/registrar-puntos", tooltip: "Registrar Puntos", icon: ScanLine, label: "Registrar Puntos" },
+    { href: "/negocio/registrar-puntos", tooltip: "Registrar Visita", icon: ScanLine, label: "Registrar Visita" },
     { href: "/negocio/clientes", tooltip: "Clientes", icon: Users, label: "Clientes" },
+    { href: "/negocio/recompensas", tooltip: "Recompensas", icon: Award, label: "Recompensas" },
     { href: "/negocio/tarjetas", tooltip: "Tarjetas Fidelidad", icon: CreditCard, label: "Tarjetas Fidelidad" },
     { href: "/negocio/ajustes", tooltip: "Ajustes", icon: Settings, label: "Ajustes" },
   ];

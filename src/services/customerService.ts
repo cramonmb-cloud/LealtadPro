@@ -12,6 +12,7 @@ export interface Customer {
   loyaltyCardId: string;
   loyaltyCardCode?: string; // Add card code for easier access
   points: number;
+  visits: number; // New field for visits
   createdAt: Date;
 }
 
@@ -50,7 +51,13 @@ export const getCustomer = async (id: string): Promise<Customer | null> => {
         const data = docSnap.data();
         const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date();
         const card = await getCardById(data.loyaltyCardId);
-        return { id: docSnap.id, ...data, createdAt, loyaltyCardCode: card?.code } as Customer;
+        return { 
+            id: docSnap.id, 
+            ...data, 
+            createdAt, 
+            loyaltyCardCode: card?.code,
+            visits: data.visits || 0, // Ensure visits defaults to 0
+        } as Customer;
     } else {
         console.log("No such customer document!");
         return null;
@@ -77,7 +84,13 @@ export const findCustomersByPhone = async (phone: string): Promise<CustomerWithB
             const business = await getClient(card.businessId);
             if (business) {
                 profiles.push({
-                    customer: { id: customerDoc.id, ...data, createdAt, loyaltyCardCode: card.code } as Customer,
+                    customer: { 
+                        id: customerDoc.id, 
+                        ...data, 
+                        createdAt, 
+                        loyaltyCardCode: card.code,
+                        visits: data.visits || 0
+                    } as Customer,
                     card: card,
                     businessName: business.businessName,
                     businessTheme: business.theme || 'ocean',
@@ -92,7 +105,6 @@ export const findCustomersByPhone = async (phone: string): Promise<CustomerWithB
 export const createCustomerAndAssignCard = async (customerData: NewCustomerData) => {
     const { fullName, phone, cardCode } = customerData;
     
-    // Check if a customer with this phone number already exists for this business
     const card = await findCardByCode(cardCode);
     if (!card) {
         throw new Error("El código de la tarjeta de fidelidad no es válido.");
@@ -113,6 +125,7 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
         phone,
         loyaltyCardId: card.id,
         points: 0,
+        visits: 0, // Initialize visits
         createdAt: serverTimestamp(),
     };
     
@@ -120,7 +133,6 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
 
     await assignCardToCustomer(card.id, customerDocRef.id);
     
-    // Simulate logging in the new customer by storing their session
     const newCustomer = await getCustomer(customerDocRef.id);
     if (newCustomer) {
       const customerSession = { ...newCustomer, card };
@@ -136,37 +148,48 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
 
 // Add points to a customer's balance and log the transaction
 export const addPointsToCustomer = async (customerId: string, pointsToAdd: number): Promise<number> => {
-    if (!customerId) {
-      throw new Error("Customer ID is missing. Cannot add points.");
-    }
+    if (!customerId) throw new Error("Customer ID is missing.");
+    if (pointsToAdd <= 0) return (await getCustomer(customerId))?.points || 0;
 
     const customerRef = doc(db, "customers", customerId);
 
-    // Log the transaction
     const transactionData = {
         customerId,
         pointsAdded: pointsToAdd,
+        type: 'points',
         timestamp: serverTimestamp(),
     };
     await addDoc(transactionsCollectionRef, transactionData);
 
-    // Atomically increment the points
-    await updateDoc(customerRef, {
-        points: increment(pointsToAdd)
-    });
+    await updateDoc(customerRef, { points: increment(pointsToAdd) });
 
     const updatedDoc = await getDoc(customerRef);
-    if (updatedDoc.exists()) {
-        return updatedDoc.data().points;
-    } else {
-        throw new Error("Customer not found after update.");
-    }
+    return updatedDoc.exists() ? updatedDoc.data().points : 0;
 };
+
+// Add visits to a customer's count and log the transaction
+export const addVisitToCustomer = async (customerId: string, visitsToAdd: number): Promise<number> => {
+    if (!customerId) throw new Error("Customer ID is missing.");
+    if (visitsToAdd <= 0) return (await getCustomer(customerId))?.visits || 0;
+
+    const customerRef = doc(db, "customers", customerId);
+
+    const transactionData = {
+        customerId,
+        visitsAdded: visitsToAdd,
+        type: 'visit',
+        timestamp: serverTimestamp(),
+    };
+    await addDoc(transactionsCollectionRef, transactionData);
+
+    await updateDoc(customerRef, { visits: increment(visitsToAdd) });
+
+    const updatedDoc = await getDoc(customerRef);
+    return updatedDoc.exists() ? updatedDoc.data().visits : 0;
+}
 
 // Get all transactions for a specific customer
 export const getPointTransactionsForCustomer = async (customerId: string): Promise<PointTransaction[]> => {
-    // We remove the orderBy clause to avoid needing a composite index.
-    // We will sort the results in memory instead.
     const q = query(transactionsCollectionRef, where("customerId", "==", customerId));
     const querySnapshot = await getDocs(q);
 
@@ -176,7 +199,6 @@ export const getPointTransactionsForCustomer = async (customerId: string): Promi
         return { id: doc.id, ...data, timestamp } as PointTransaction;
     });
 
-    // Sort in-memory by timestamp, descending
     return transactions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 };
 
@@ -184,22 +206,17 @@ export const getPointTransactionsForCustomer = async (customerId: string): Promi
 export const getAssignedCustomersByBusiness = async (businessId: string): Promise<Customer[]> => {
     const assignedCards = (await getCardsByBusiness(businessId)).filter(card => card.status === 'Assigned' && card.customerId);
 
-    if (assignedCards.length === 0) {
-        return [];
-    }
-
+    if (assignedCards.length === 0) return [];
+    
     const customerIds = assignedCards.map(card => card.customerId as string);
     const cardCodeMap = new Map(assignedCards.map(card => [card.customerId, card.code]));
 
-
-    if (customerIds.length === 0) {
-        return [];
-    }
+    if (customerIds.length === 0) return [];
     
-    // Firestore 'in' query is limited to 30 elements.
     if (customerIds.length > 30) {
-        console.warn("Querying for more than 30 customers, this may fail. Consider pagination for larger customer bases.");
+        console.warn("Querying for more than 30 customers, this may fail. Consider pagination.");
     }
+
     const q = query(customersCollectionRef, where("__name__", "in", customerIds));
     const querySnapshot = await getDocs(q);
 
@@ -209,7 +226,8 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
         return { 
             id: doc.id, 
             ...data, 
-            createdAt, 
+            createdAt,
+            visits: data.visits || 0,
             loyaltyCardCode: cardCodeMap.get(doc.id) 
         } as Customer;
     });
@@ -220,18 +238,13 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
 // Get recent transactions for a whole business, enriched with customer names
 export const getRecentTransactionsForBusiness = async (businessId: string, transactionLimit: number = 10): Promise<EnrichedTransaction[]> => {
     const customers = await getAssignedCustomersByBusiness(businessId);
-    if (customers.length === 0) {
-        return [];
-    }
+    if (customers.length === 0) return [];
     
     const customerIds = customers.map(c => c.id);
     const customerNameMap = new Map(customers.map(c => [c.id, c.fullName]));
 
-    if (customerIds.length === 0) {
-        return [];
-    }
+    if (customerIds.length === 0) return [];
     
-    // Firestore 'in' query is limited to 30 customer IDs.
     const queryableCustomerIds = customerIds.slice(0, 30);
 
     const q = query(
