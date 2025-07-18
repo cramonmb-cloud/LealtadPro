@@ -1,7 +1,7 @@
 
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment } from "firebase/firestore";
-import { findCardByCode, assignCardToCustomer } from './loyaltyCardService';
+import { findCardByCode, assignCardToCustomer, getCardsByBusiness } from './loyaltyCardService';
 
 export interface Customer {
   id: string;
@@ -102,4 +102,33 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
     } else {
         throw new Error("Customer not found after update.");
     }
+};
+
+// Get all customers for a specific business that have been assigned a card
+export const getAssignedCustomersByBusiness = async (businessId: string): Promise<Customer[]> => {
+    // 1. Get all cards for the business that are 'Assigned'
+    const assignedCards = (await getCardsByBusiness(businessId)).filter(card => card.status === 'Assigned' && card.customerId);
+
+    if (assignedCards.length === 0) {
+        return [];
+    }
+
+    // 2. Get the customer IDs from these cards
+    const customerIds = assignedCards.map(card => card.customerId as string);
+
+    // 3. Fetch all customers with those IDs.
+    // Firestore 'in' query is limited to 30 items in the array. For a larger scale app, this would need pagination or a different data model.
+    if (customerIds.length > 30) {
+        console.warn("Querying for more than 30 customers, this may fail. Consider pagination for larger customer bases.");
+    }
+    const q = query(customersCollectionRef, where("__name__", "in", customerIds));
+    const querySnapshot = await getDocs(q);
+
+    const customers = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date();
+        return { id: doc.id, ...data, createdAt } as Customer;
+    });
+
+    return customers.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
 };
