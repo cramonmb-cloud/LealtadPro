@@ -1,5 +1,5 @@
 
-import Image from 'next/image';
+import QRCode from "react-qr-code";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
@@ -49,15 +49,13 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
             </div>
         </div>
         
-        <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner my-6">
-            <Image
-                src="https://placehold.co/200x200.png"
-                data-ai-hint="qr code"
-                width={200}
-                height={200}
-                alt="Loyalty QR Code"
-                className="rounded-md"
-            />
+        <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner my-6 h-auto">
+             <QRCode
+                value={card.code}
+                size={256}
+                style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+                viewBox={`0 0 256 256`}
+             />
         </div>
 
         <CardDescription className="text-center mt-2 text-xs font-body">
