@@ -5,8 +5,8 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Printer, Download, Copy, Check, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +22,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { LoyaltyCard } from "@/services/loyaltyCardService";
 import { getCardsByBusiness, addCardsBatch, deleteCard } from "@/services/loyaltyCardService";
+import * as XLSX from 'xlsx';
+
 
 const statusLabels: Record<LoyaltyCard['status'], string> = {
     Unassigned: 'Sin Asignar',
@@ -110,6 +112,46 @@ export default function TarjetasView() {
         }
     };
 
+    const handleExport = (filter: 'all' | 'assigned' | 'unassigned') => {
+        let dataToExport: LoyaltyCard[] = [];
+
+        if (filter === 'all') {
+            dataToExport = cards;
+        } else if (filter === 'assigned') {
+            dataToExport = cards.filter(card => card.status === 'Assigned');
+        } else if (filter === 'unassigned') {
+            dataToExport = cards.filter(card => card.status === 'Unassigned');
+        }
+        
+        if (dataToExport.length === 0) {
+            toast({ title: "Sin Datos", description: "No hay tarjetas que coincidan con el filtro para exportar." });
+            return;
+        }
+
+        const worksheetData = dataToExport.map(card => ({
+            'Código': card.code,
+            'Estado': statusLabels[card.status],
+            'Fecha de Generación': card.generatedAt.toLocaleString(),
+            'ID Cliente Asignado': card.customerId || 'N/A'
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Tarjetas de Fidelidad");
+
+        // Set column widths
+        worksheet['!cols'] = [
+            { wch: 15 }, // Código
+            { wch: 15 }, // Estado
+            { wch: 25 }, // Fecha de Generación
+            { wch: 30 }, // ID Cliente
+        ];
+
+        XLSX.writeFile(workbook, `Tarjetas_Fidelidad_${filter}_${new Date().toISOString().split('T')[0]}.xlsx`);
+
+        toast({ title: "Exportación Exitosa", description: `Se han exportado ${dataToExport.length} tarjetas.` });
+    };
+
     const handlePrint = (card?: LoyaltyCard) => {
         const codesToPrint = card ? [card.code] : cards.map(c => c.code);
         alert(`Simulando generación de PDF para tarjetas:\n${codesToPrint.join('\n')}`);
@@ -165,14 +207,44 @@ export default function TarjetasView() {
             </Card>
             <Card>
                  <CardHeader>
-                    <CardTitle>Imprimir Tarjetas</CardTitle>
-                    <CardDescription>Genera un PDF para imprimir las tarjetas generadas.</CardDescription>
+                    <CardTitle>Imprimir y Exportar</CardTitle>
+                    <CardDescription>Genera un PDF para imprimir o un Excel para gestionar.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                     <Button onClick={() => handlePrint()} disabled={cards.length === 0} className="w-full">
-                        <Printer className="mr-2 h-4 w-4" />
-                        Imprimir Todas ({cards.length})
-                    </Button>
+                     <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button className="w-full" disabled={cards.length === 0}>
+                                Exportar / Imprimir
+                                <ChevronDown className="ml-2 h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-56">
+                             <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>
+                                    <FileSpreadsheet className="mr-2 h-4 w-4" />
+                                    <span>Exportar a Excel</span>
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuPortal>
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => handleExport('all')}>
+                                        Exportar Todas ({cards.length})
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleExport('assigned')}>
+                                        Exportar Asignadas ({cards.filter(c => c.status === 'Assigned').length})
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleExport('unassigned')}>
+                                        Exportar Sin Asignar ({cards.filter(c => c.status === 'Unassigned').length})
+                                    </DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                                </DropdownMenuPortal>
+                            </DropdownMenuSub>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handlePrint()}>
+                                <Printer className="mr-2 h-4 w-4" />
+                                Imprimir Todas ({cards.length})
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </CardContent>
             </Card>
         </div>
