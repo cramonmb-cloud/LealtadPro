@@ -50,32 +50,32 @@ export default function BusinessPanelLayout({
         </SidebarHeader>
         <SidebarMenu>
            <SidebarMenuItem>
-            <Link href="/negocio/dashboard" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Dashboard" isActive={pathname === '/negocio/dashboard'}>
+            <Link href="/negocio/dashboard">
+                <SidebarMenuButton tooltip="Dashboard" isActive={pathname === '/negocio/dashboard'}>
                 <LayoutDashboard />
                 Dashboard
                 </SidebarMenuButton>
             </Link>
           </SidebarMenuItem>
            <SidebarMenuItem>
-             <Link href="/negocio/registrar-puntos" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Registrar Puntos" isActive={pathname.startsWith('/negocio/registrar-puntos')}>
+             <Link href="/negocio/registrar-puntos">
+                <SidebarMenuButton tooltip="Registrar Puntos" isActive={pathname.startsWith('/negocio/registrar-puntos')}>
                 <ScanLine />
                 Registrar Puntos
                 </SidebarMenuButton>
              </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
-             <Link href="/negocio/tarjetas" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Tarjetas" isActive={pathname.startsWith('/negocio/tarjetas')}>
+             <Link href="/negocio/tarjetas">
+                <SidebarMenuButton tooltip="Tarjetas" isActive={pathname.startsWith('/negocio/tarjetas')}>
                 <CreditCard />
                 Tarjetas Fidelidad
                 </SidebarMenuButton>
              </Link>
           </SidebarMenuItem>
            <SidebarMenuItem>
-            <Link href="/negocio/ajustes" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Ajustes" isActive={pathname === '/negocio/ajustes'}>
+            <Link href="/negocio/ajustes">
+                <SidebarMenuButton tooltip="Ajustes" isActive={pathname === '/negocio/ajustes'}>
                 <Settings />
                 Ajustes
                 </SidebarMenuButton>

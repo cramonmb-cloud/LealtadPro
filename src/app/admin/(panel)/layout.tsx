@@ -27,24 +27,24 @@ export default function AdminPanelLayout({
         </SidebarHeader>
         <SidebarMenu>
            <SidebarMenuItem>
-            <Link href="/admin/dashboard" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Dashboard" isActive={pathname === '/admin/dashboard'}>
+            <Link href="/admin/dashboard">
+                <SidebarMenuButton tooltip="Dashboard" isActive={pathname === '/admin/dashboard'}>
                 <LayoutDashboard />
                 Dashboard
                 </SidebarMenuButton>
             </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
-             <Link href="/admin/clientes" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Negocios" isActive={pathname.startsWith('/admin/clientes')}>
+             <Link href="/admin/clientes">
+                <SidebarMenuButton tooltip="Negocios" isActive={pathname.startsWith('/admin/clientes')}>
                 <Building />
                 Negocios
                 </SidebarMenuButton>
              </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <Link href="/admin/ajustes" legacyBehavior passHref>
-                <SidebarMenuButton as="a" tooltip="Ajustes" isActive={pathname === '/admin/ajustes'}>
+            <Link href="/admin/ajustes">
+                <SidebarMenuButton tooltip="Ajustes" isActive={pathname === '/admin/ajustes'}>
                 <Settings />
                 Ajustes
                 </SidebarMenuButton>
