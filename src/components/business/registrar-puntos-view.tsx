@@ -133,7 +133,7 @@ export default function RegistrarPuntosView() {
 
     const CameraView = () => {
         const [cameraError, setCameraError] = useState<string | null>(null);
-        const { ref, onMediaStream } = useZxing({
+        const { ref } = useZxing({
             paused: !isScanning,
             onDecodeResult(result) {
                 if (result) {
@@ -153,22 +153,11 @@ export default function RegistrarPuntosView() {
                 setIsScanning(false);
             },
         });
-        const [isInitializing, setIsInitializing] = useState(true);
-
-        onMediaStream(() => {
-            setIsInitializing(false);
-        });
 
         return (
             <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
                  <video ref={ref} className="w-full h-full object-cover" />
                  <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
-                 {isInitializing && !cameraError && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white pointer-events-none">
-                        <Loader2 className="h-8 w-8 animate-spin" />
-                        <p className="mt-2">Iniciando cámara...</p>
-                    </div>
-                )}
                 {cameraError && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white p-4 text-center">
                         <Camera className="h-10 w-10 mb-2 text-destructive"/>
