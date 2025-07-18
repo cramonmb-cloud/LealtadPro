@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -116,6 +116,13 @@ export default function RegistrarPuntosView() {
         }
     };
 
+    const addToValue = (field: 'points' | 'visits', amount: number) => {
+        if (field === 'points') {
+            setPointsToAdd(prev => String(Number(prev || 0) + amount));
+        } else {
+            setVisitsToAdd(prev => String(Number(prev || 0) + amount));
+        }
+    };
 
     const resetCustomer = () => {
         setCustomer(null);
@@ -123,7 +130,7 @@ export default function RegistrarPuntosView() {
         setPointsToAdd('');
         setVisitsToAdd('');
         setError(null);
-        setIsScanning(true);
+        setIsScanning(activeTab === 'qr');
     };
     
     useEffect(() => {
@@ -158,6 +165,11 @@ export default function RegistrarPuntosView() {
             <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
                  <video ref={ref} className="w-full h-full object-cover" />
                  <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
+                {!isScanning && !cameraError && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
+                        <Loader2 className="h-8 w-8 animate-spin"/>
+                    </div>
+                 )}
                 {cameraError && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white p-4 text-center">
                         <Camera className="h-10 w-10 mb-2 text-destructive"/>
@@ -222,25 +234,45 @@ export default function RegistrarPuntosView() {
                                <div className="grid md:grid-cols-2 gap-4">
                                   <div className="space-y-2">
                                       <Label htmlFor="points">Puntos a Acreditar</Label>
-                                      <Input
-                                          id="points"
-                                          type="number"
-                                          placeholder="Ej: 100"
-                                          value={pointsToAdd}
-                                          onChange={(e) => setPointsToAdd(e.target.value)}
-                                          min="0"
-                                      />
+                                      <div className="flex items-center gap-2">
+                                        <Input
+                                            id="points"
+                                            type="number"
+                                            placeholder="Ej: 100"
+                                            value={pointsToAdd}
+                                            onChange={(e) => setPointsToAdd(e.target.value)}
+                                            min="0"
+                                        />
+                                        <Button variant="outline" size="icon" onClick={() => setPointsToAdd('')} aria-label="Limpiar puntos">
+                                            <X className="h-4 w-4"/>
+                                        </Button>
+                                      </div>
+                                      <div className="flex gap-2 pt-1">
+                                        {[10, 20, 50, 100].map(p => (
+                                            <Button key={p} variant="outline" size="sm" onClick={() => addToValue('points', p)}>+{p}</Button>
+                                        ))}
+                                      </div>
                                   </div>
                                    <div className="space-y-2">
                                       <Label htmlFor="visits">Visitas a Registrar</Label>
-                                      <Input
-                                          id="visits"
-                                          type="number"
-                                          placeholder="Ej: 1"
-                                          value={visitsToAdd}
-                                          onChange={(e) => setVisitsToAdd(e.target.value)}
-                                          min="0"
-                                      />
+                                      <div className="flex items-center gap-2">
+                                        <Input
+                                            id="visits"
+                                            type="number"
+                                            placeholder="Ej: 1"
+                                            value={visitsToAdd}
+                                            onChange={(e) => setVisitsToAdd(e.target.value)}
+                                            min="0"
+                                        />
+                                        <Button variant="outline" size="icon" onClick={() => setVisitsToAdd('')} aria-label="Limpiar visitas">
+                                            <X className="h-4 w-4"/>
+                                        </Button>
+                                      </div>
+                                      <div className="flex gap-2 pt-1">
+                                        {[1, 2].map(v => (
+                                            <Button key={v} variant="outline" size="sm" onClick={() => addToValue('visits', v)}>+{v}</Button>
+                                        ))}
+                                      </div>
                                   </div>
                                </div>
                                <Button size="lg" className="w-full" onClick={handleAddPointsAndVisits} disabled={loading}>
@@ -255,7 +287,7 @@ export default function RegistrarPuntosView() {
                                 <TabsTrigger value="manual">
                                     <Search className="mr-2 h-4 w-4" /> Ingreso Manual
                                 </TabsTrigger>
-                                <TabsTrigger value="qr">
+                                <TabsTrigger value="qr" onClick={() => setIsScanning(true)}>
                                     <ScanLine className="mr-2 h-4 w-4" /> Escanear QR
                                 </TabsTrigger>
                             </TabsList>
@@ -293,3 +325,5 @@ export default function RegistrarPuntosView() {
         </div>
     );
 }
+
+    
