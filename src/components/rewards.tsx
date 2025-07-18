@@ -19,10 +19,10 @@ const iconMap: { [key: string]: React.ElementType } = {
 
 function RewardItem({ reward, customer }: { reward: Reward; customer: CustomerSession }) {
   const isPoints = reward.mechanic === 'points';
-  const currentValue = isPoints ? customer.points : customer.visits;
+  const currentValue = isPoints ? (customer.points || 0) : (customer.visits || 0);
   const targetValue = reward.value;
   const canRedeem = currentValue >= targetValue;
-  const progress = Math.min((currentValue / targetValue) * 100, 100);
+  const progress = targetValue > 0 ? Math.min((currentValue / targetValue) * 100, 100) : 0;
   
   const Icon = iconMap[reward.icon];
 
