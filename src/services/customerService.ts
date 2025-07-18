@@ -85,6 +85,14 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
     const customerDocRef = await addDoc(customersCollectionRef, newCustomerDoc);
 
     await assignCardToCustomer(card.id, customerDocRef.id);
+    
+    // Simulate logging in the new customer by storing their session
+    const newCustomer = await getCustomer(customerDocRef.id);
+    if (newCustomer) {
+      const customerSession = { ...newCustomer, card };
+      localStorage.setItem('customer-session', JSON.stringify(customerSession));
+    }
+
 
     return {
         customerId: customerDocRef.id,
@@ -94,6 +102,10 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
 
 // Add points to a customer's balance and log the transaction
 export const addPointsToCustomer = async (customerId: string, pointsToAdd: number): Promise<number> => {
+    if (!customerId) {
+      throw new Error("Customer ID is missing. Cannot add points.");
+    }
+
     const customerRef = doc(db, "customers", customerId);
 
     // Log the transaction
@@ -145,6 +157,7 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
         return [];
     }
     
+    // Firestore 'in' query is limited to 30 elements.
     if (customerIds.length > 30) {
         console.warn("Querying for more than 30 customers, this may fail. Consider pagination for larger customer bases.");
     }

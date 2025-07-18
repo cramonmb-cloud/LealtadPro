@@ -21,7 +21,9 @@ export default function DashboardPage() {
   useEffect(() => {
     const sessionData = localStorage.getItem('customer-session');
     if (sessionData) {
-      setSession(JSON.parse(sessionData));
+      const parsedSession: CustomerSession = JSON.parse(sessionData);
+      // Ensure all data, including the customer ID, is correctly set in the state
+      setSession(parsedSession);
     } else {
       // If no session, redirect to login
       router.push('/');

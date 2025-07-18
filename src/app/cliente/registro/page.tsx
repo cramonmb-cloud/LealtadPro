@@ -74,6 +74,7 @@ export default function RegistroClientePage() {
     const data = Object.fromEntries(formData.entries());
 
     try {
+      // This function now handles creating the session automatically
       await createCustomerAndAssignCard({
         fullName: data.fullName as string,
         phone: data.phone as string,
@@ -82,9 +83,10 @@ export default function RegistroClientePage() {
       
       toast({
         title: "¡Bienvenido/a!",
-        description: "Tu cuenta ha sido creada exitosamente.",
+        description: "Tu cuenta ha sido creada exitosamente. Redirigiendo a tu panel...",
       });
       
+      // The function above already set the session, so we can just redirect.
       router.push("/cliente/dashboard");
 
     } catch (err) {

@@ -87,6 +87,7 @@ export default function ClientesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Nombre Completo</TableHead>
+                <TableHead>Cód. Tarjeta</TableHead>
                 <TableHead>Teléfono</TableHead>
                 <TableHead>Puntos Actuales</TableHead>
                 <TableHead>Fecha de Registro</TableHead>
@@ -96,14 +97,14 @@ export default function ClientesPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center h-24">
+                  <TableCell colSpan={6} className="text-center h-24">
                     <Loader2 className="mx-auto h-6 w-6 animate-spin" />
                     <p>Cargando clientes...</p>
                   </TableCell>
                 </TableRow>
               ) : customers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center h-24">
+                  <TableCell colSpan={6} className="text-center h-24">
                     Aún no tienes clientes registrados en tu programa.
                   </TableCell>
                 </TableRow>
@@ -111,6 +112,9 @@ export default function ClientesPage() {
                 customers.map((customer) => (
                   <TableRow key={customer.id}>
                     <TableCell className="font-medium">{customer.fullName}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono">{customer.loyaltyCardCode}</Badge>
+                    </TableCell>
                     <TableCell>{customer.phone}</TableCell>
                     <TableCell>{customer.points.toLocaleString()}</TableCell>
                     <TableCell>{customer.createdAt.toLocaleDateString()}</TableCell>
@@ -179,4 +183,3 @@ export default function ClientesPage() {
     </main>
   );
 }
-
