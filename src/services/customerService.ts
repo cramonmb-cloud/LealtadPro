@@ -1,7 +1,9 @@
 
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment, orderBy } from "firebase/firestore";
-import { findCardByCode, assignCardToCustomer, getCardsByBusiness, getCardById } from './loyaltyCardService';
+import { findCardByCode, assignCardToCustomer, getCardsByBusiness, getCardById, type LoyaltyCard } from './loyaltyCardService';
+import { getClient, type Client } from './clientService';
+
 
 export interface Customer {
   id: string;
@@ -28,6 +30,14 @@ export interface PointTransaction {
 
 export type EnrichedTransaction = PointTransaction & { customerName: string };
 
+export type CustomerWithBusiness = {
+    customer: Customer;
+    card: LoyaltyCard;
+    businessName: string;
+    businessTheme: string;
+};
+
+
 const customersCollectionRef = collection(db, "customers");
 const transactionsCollectionRef = collection(db, "pointTransactions");
 
@@ -47,33 +57,55 @@ export const getCustomer = async (id: string): Promise<Customer | null> => {
     }
 };
 
-// Find a customer by their phone number
-export const findCustomerByPhone = async (phone: string): Promise<Customer | null> => {
-    const q = query(customersCollectionRef, where("phone", "==", phone), limit(1));
+// Find all customer profiles (memberships) by their phone number
+export const findCustomersByPhone = async (phone: string): Promise<CustomerWithBusiness[]> => {
+    const q = query(customersCollectionRef, where("phone", "==", phone));
     const querySnapshot = await getDocs(q);
 
     if (querySnapshot.empty) {
-        return null;
+        return [];
     }
-    
-    const customerDoc = querySnapshot.docs[0];
-    const data = customerDoc.data();
-    const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date();
-    const card = await getCardById(data.loyaltyCardId);
 
-    return { id: customerDoc.id, ...data, createdAt, loyaltyCardCode: card?.code } as Customer;
+    const profiles: CustomerWithBusiness[] = [];
+
+    for (const customerDoc of querySnapshot.docs) {
+        const data = customerDoc.data();
+        const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date();
+        
+        const card = await getCardById(data.loyaltyCardId);
+        if (card) {
+            const business = await getClient(card.businessId);
+            if (business) {
+                profiles.push({
+                    customer: { id: customerDoc.id, ...data, createdAt, loyaltyCardCode: card.code } as Customer,
+                    card: card,
+                    businessName: business.businessName,
+                    businessTheme: business.theme || 'ocean',
+                });
+            }
+        }
+    }
+    return profiles;
 };
 
 
 export const createCustomerAndAssignCard = async (customerData: NewCustomerData) => {
     const { fullName, phone, cardCode } = customerData;
-
+    
+    // Check if a customer with this phone number already exists for this business
     const card = await findCardByCode(cardCode);
     if (!card) {
         throw new Error("El código de la tarjeta de fidelidad no es válido.");
     }
     if (card.status !== 'Unassigned') {
         throw new Error("Esta tarjeta de fidelidad ya ha sido registrada.");
+    }
+
+    const existingProfiles = await findCustomersByPhone(phone);
+    const alreadyMember = existingProfiles.some(p => p.card.businessId === card.businessId);
+
+    if (alreadyMember) {
+        throw new Error("Ya tienes un perfil de lealtad con este negocio usando este número de teléfono.");
     }
 
     const newCustomerDoc = {

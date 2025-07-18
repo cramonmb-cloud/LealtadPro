@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/services/customerService';
-import { findCustomerByPhone, getCustomer, addPointsToCustomer } from '@/services/customerService';
+import { findCustomersByPhone, getCustomer, addPointsToCustomer } from '@/services/customerService';
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { useZxing } from "react-zxing";
 
@@ -25,22 +25,37 @@ export default function RegistrarPuntosView() {
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
     const [isScanning, setIsScanning] = useState(false);
+    const [businessId, setBusinessId] = useState<string | null>(null);
+
+    useEffect(() => {
+        const session = localStorage.getItem('business-session');
+        if (session) {
+            setBusinessId(JSON.parse(session).id);
+        }
+    }, []);
     
     const findCustomer = async (identifier: string) => {
-        if (!identifier) return;
+        if (!identifier || !businessId) return;
         setLoading(true);
         setError(null);
         setCustomer(null);
 
         try {
             let foundCustomer: Customer | null = null;
+            
             // Try searching by phone first
-            foundCustomer = await findCustomerByPhone(identifier);
+            const profiles = await findCustomersByPhone(identifier);
+            const profileForThisBusiness = profiles.find(p => p.card.businessId === businessId);
+
+            if (profileForThisBusiness) {
+                foundCustomer = profileForThisBusiness.customer;
+            }
 
             // If not found, try searching by card code
             if (!foundCustomer) {
                 const card = await findCardByCode(identifier);
-                if (card && card.customerId) {
+                // Ensure the card belongs to the current business
+                if (card && card.customerId && card.businessId === businessId) {
                     foundCustomer = await getCustomer(card.customerId);
                 }
             }
@@ -51,7 +66,7 @@ export default function RegistrarPuntosView() {
                 setIsScanning(false); // Stop scanning
                 toast({ title: "Cliente Encontrado", description: `Mostrando datos de ${foundCustomer.fullName}.` });
             } else {
-                setError("No se encontró ningún cliente con ese código o número de celular.");
+                setError("No se encontró ningún cliente en este negocio con ese código o número de celular.");
             }
         } catch (err) {
             console.error("Error finding customer:", err);
@@ -224,7 +239,7 @@ export default function RegistrarPuntosView() {
                                             onChange={e => setSearchValue(e.target.value)}
                                             onKeyPress={(e) => e.key === 'Enter' && handleManualSearch()}
                                         />
-                                        <Button onClick={handleManualSearch} disabled={loading}>
+                                        <Button onClick={handleManualSearch} disabled={loading || !businessId}>
                                             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
                                             Buscar
                                         </Button>

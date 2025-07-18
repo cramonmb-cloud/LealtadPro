@@ -118,7 +118,7 @@ export default function RegistroView() {
         <h1 className="text-4xl font-bold font-headline text-primary">
           {businessName || 'Fidelidad App'}
         </h1>
-        <p className="text-xl text-black">Completa tu Registro</p>
+        <p className="text-xl text-foreground">Completa tu Registro</p>
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>

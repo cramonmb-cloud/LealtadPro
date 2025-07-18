@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Award, Shield, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { findCardByCode, getCardById } from '@/services/loyaltyCardService';
-import { findCustomerByPhone, getCustomer } from '@/services/customerService';
+import { findCustomersByPhone, getCustomer } from '@/services/customerService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function CustomerLogin() {
@@ -28,21 +28,22 @@ export default function CustomerLogin() {
     setError('');
 
     try {
-      // 1. Try to find a customer by phone number first.
-      const customer = await findCustomerByPhone(value);
+      // 1. Try to find customers by phone number first.
+      const customers = await findCustomersByPhone(value);
 
-      if (customer && customer.loyaltyCardId) {
-        // Customer found by phone, get their card and log in.
-        const card = await getCardById(customer.loyaltyCardId);
-        if (card) {
-           // The theme will be fetched on the dashboard page directly
-           const customerSession = { ...customer, card };
-           localStorage.setItem('customer-session', JSON.stringify(customerSession));
-           await router.push('/cliente/dashboard');
-           return;
-        } else {
-           throw new Error('No se pudo encontrar la tarjeta de fidelidad asociada a este cliente.');
-        }
+      if (customers.length > 1) {
+        // Multiple profiles found, redirect to selection page
+        await router.push(`/cliente/seleccionar-negocio?phone=${value}`);
+        return;
+
+      } else if (customers.length === 1) {
+        // Single customer found by phone, log them in.
+        const { customer, card } = customers[0];
+        const customerSession = { ...customer, card };
+        localStorage.setItem('customer-session', JSON.stringify(customerSession));
+        await router.push('/cliente/dashboard');
+        return;
+
       }
 
       // 2. If no customer found by phone, assume it's a card code.
@@ -114,6 +115,7 @@ export default function CustomerLogin() {
               onChange={(e) => setLoginValue(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && !loading && handleLogin()}
               disabled={loading}
+              suppressHydrationWarning={true}
             />
           </div>
         </CardContent>
