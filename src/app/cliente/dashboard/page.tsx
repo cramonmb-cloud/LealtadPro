@@ -10,11 +10,9 @@ import { Rewards } from '@/components/rewards';
 import { Loader2 } from 'lucide-react';
 import type { Customer } from '@/services/customerService';
 import type { LoyaltyCard as LoyaltyCardType } from '@/services/loyaltyCardService';
-import type { Client } from '@/services/clientService';
-import { getClient } from '@/services/clientService';
 import { useTheme } from '@/hooks/use-theme';
 
-export type CustomerSession = Customer & { card: LoyaltyCardType };
+export type CustomerSession = Customer & { card: LoyaltyCardType; theme?: string };
 
 export default function DashboardPage() {
   const [session, setSession] = useState<CustomerSession | null>(null);
@@ -26,21 +24,12 @@ export default function DashboardPage() {
     const sessionData = localStorage.getItem('customer-session');
     if (sessionData) {
       const parsedSession: CustomerSession = JSON.parse(sessionData);
+      
+      // Apply the theme saved in the session immediately on load
+      if (parsedSession.theme) {
+        setTheme(parsedSession.theme);
+      }
       setSession(parsedSession);
-      
-      // Fetch the business associated with the card and set its theme
-      const fetchBusinessAndSetTheme = async () => {
-        try {
-          const business = await getClient(parsedSession.card.businessId);
-          if (business && business.theme) {
-            setTheme(business.theme);
-          }
-        } catch (error) {
-          console.error("Failed to fetch business or set theme", error);
-        }
-      };
-      
-      fetchBusinessAndSetTheme();
 
     } else {
       // If no session, redirect to login

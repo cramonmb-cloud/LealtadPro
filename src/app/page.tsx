@@ -10,6 +10,7 @@ import { Award, Shield, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { findCardByCode, getCardById } from '@/services/loyaltyCardService';
 import { findCustomerByPhone, getCustomer } from '@/services/customerService';
+import { getClient } from '@/services/clientService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function CustomerLogin() {
@@ -35,8 +36,8 @@ export default function CustomerLogin() {
         // Customer found by phone, get their card and log in.
         const card = await getCardById(customer.loyaltyCardId);
         if (card) {
-           // Ensure the full customer object, including ID, is part of the session
-           const customerSession = { ...customer, card };
+           const business = await getClient(card.businessId);
+           const customerSession = { ...customer, card, theme: business?.theme };
            localStorage.setItem('customer-session', JSON.stringify(customerSession));
            await router.push('/cliente/dashboard');
            return;
@@ -55,7 +56,8 @@ export default function CustomerLogin() {
         } else if (card.status === 'Assigned' && card.customerId) {
            const assignedCustomer = await getCustomer(card.customerId);
             if (assignedCustomer) {
-                const customerSession = { ...assignedCustomer, card };
+                const business = await getClient(card.businessId);
+                const customerSession = { ...assignedCustomer, card, theme: business?.theme };
                 localStorage.setItem('customer-session', JSON.stringify(customerSession));
                 await router.push('/cliente/dashboard');
                 return;
