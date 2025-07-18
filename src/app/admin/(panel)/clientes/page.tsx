@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,6 +30,7 @@ export default function AdminClientesPage() {
   const [loading, setLoading] = useState(true);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const { toast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     const fetchClients = async () => {
@@ -48,6 +50,13 @@ export default function AdminClientesPage() {
     };
     fetchClients();
   }, [toast]);
+  
+  const handleViewPanel = (client: Client) => {
+    // Store the client session in localStorage to "impersonate" them
+    localStorage.setItem('business-session', JSON.stringify(client));
+    // Redirect to the business dashboard
+    router.push('/negocio/dashboard');
+  };
 
   const handleToggleStatus = async (client: Client) => {
     const newStatus = client.status === 'active' ? 'inactive' : 'active';
@@ -159,7 +168,7 @@ export default function AdminClientesPage() {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem>Ver Panel</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleViewPanel(client)}>Ver Panel</DropdownMenuItem>
                             <DropdownMenuItem asChild>
                             <Link href={`/admin/clientes/${client.id}/editar`}>Editar</Link>
                             </DropdownMenuItem>
