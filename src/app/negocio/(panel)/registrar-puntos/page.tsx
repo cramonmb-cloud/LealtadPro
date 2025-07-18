@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, User, Star, ScanLine, X, Search, Award, VideoOff, Camera } from 'lucide-react';
+import { Loader2, User, Star, ScanLine, X, Search, Award, Camera } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
@@ -25,53 +25,29 @@ export default function RegistrarPuntosPage() {
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
     const [isPaused, setIsPaused] = useState(false);
-    const [hasCameraPermission, setHasCameraPermission] = useState(true); // Assume true initially
+    const [hasCameraPermission, setHasCameraPermission] = useState<boolean | undefined>(undefined);
 
     const { ref } = useZxing({
         onDecodeResult(result) {
             if (isPaused) return;
-            findCustomer(result.getText());
+            const code = result.getText();
+            findCustomer(code);
             setIsPaused(true);
+        },
+        onError(err) {
+            console.error("ZXing error: ", err);
+            // This often fires when camera is denied
+            if (err instanceof DOMException && err.name === 'NotAllowedError') {
+                 setHasCameraPermission(false);
+            }
+        },
+        onMediaStream(stream) {
+            if (stream) {
+                setHasCameraPermission(true);
+            }
         },
         paused: isPaused,
     });
-
-    useEffect(() => {
-        const getCameraPermission = async () => {
-          try {
-            // Check for mediaDevices support
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                console.error('Camera not supported.');
-                setHasCameraPermission(false);
-                return;
-            }
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            setHasCameraPermission(true);
-            // We don't need to manually assign stream to ref with react-zxing
-            // but we need to stop it when done.
-            if (ref.current) {
-                ref.current.srcObject = stream;
-            }
-          } catch (error) {
-            console.error('Error accessing camera:', error);
-            setHasCameraPermission(false);
-          }
-        };
-
-        if (activeTab === 'qr') {
-             getCameraPermission();
-        }
-
-        // Cleanup function to stop camera when component unmounts or tab changes
-        return () => {
-            if (ref.current && ref.current.srcObject) {
-                const stream = ref.current.srcObject as MediaStream;
-                stream.getTracks().forEach(track => track.stop());
-                ref.current.srcObject = null;
-            }
-        };
-    }, [activeTab, ref]);
-
 
     const findCustomer = async (identifier: string) => {
         if (!identifier) return;
@@ -139,16 +115,34 @@ export default function RegistrarPuntosPage() {
         setError(null);
         setIsPaused(false); // Re-enable scanner
     };
+    
+    useEffect(() => {
+        // When switching away from QR tab, pause the scanner
+        if (activeTab !== 'qr') {
+            setIsPaused(true);
+        } else {
+            // When switching to QR tab, unpause scanner and reset permissions check
+            setIsPaused(false);
+            setHasCameraPermission(undefined);
+        }
+    }, [activeTab]);
+
 
     const CameraView = () => (
         <div className="relative w-full aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
-            <video ref={ref} className="w-full h-full object-cover"/>
+            <video ref={ref} className="w-full h-full object-cover" />
             <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
-             {!hasCameraPermission && (
+             {hasCameraPermission === false && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 text-white p-4 text-center">
                     <Camera className="h-10 w-10 mb-2 text-destructive"/>
                     <p className="font-semibold text-lg">Cámara no disponible</p>
-                    <p className="text-sm">Por favor, permite el acceso a la cámara en tu navegador para usar el escáner QR.</p>
+                    <p className="text-sm">Por favor, permite el acceso a la cámara en los ajustes de tu navegador para usar esta función.</p>
+                </div>
+            )}
+            {hasCameraPermission === undefined && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                    <p className="mt-2">Iniciando cámara...</p>
                 </div>
             )}
         </div>
