@@ -166,8 +166,10 @@ export default function RegistrarPuntosView() {
                  <video ref={ref} className="w-full h-full object-cover" />
                  <div className="absolute inset-0 border-8 border-white/30 rounded-md pointer-events-none" />
                 {!isScanning && !cameraError && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
-                        <Loader2 className="h-8 w-8 animate-spin"/>
+                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white p-4 text-center">
+                        <Camera className="h-10 w-10 mb-2"/>
+                        <p className="font-semibold text-lg">Activando Cámara</p>
+                        <p className="text-sm">Apunta el código QR del cliente al centro de la pantalla.</p>
                     </div>
                  )}
                 {cameraError && (
@@ -325,5 +327,7 @@ export default function RegistrarPuntosView() {
         </div>
     );
 }
+
+    
 
     
