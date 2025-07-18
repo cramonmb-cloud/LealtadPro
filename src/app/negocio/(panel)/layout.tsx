@@ -3,10 +3,10 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Building, LogOut, LayoutDashboard, CreditCard } from "lucide-react";
+import { Building, LogOut, LayoutDashboard, CreditCard, Settings } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function BusinessPanelLayout({
   children,
@@ -15,11 +15,15 @@ export default function BusinessPanelLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [businessName, setBusinessName] = useState('Mi Negocio');
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // Check for session on mount
+    setIsMounted(true);
     const session = localStorage.getItem('business-session');
-    if (!session) {
+    if (session) {
+      setBusinessName(JSON.parse(session).businessName);
+    } else {
       router.push('/negocio/login');
     }
   }, [router]);
@@ -29,14 +33,18 @@ export default function BusinessPanelLayout({
     router.push('/negocio/login');
   };
 
+  if (!isMounted) {
+    return null; // or a loading spinner
+  }
+
   return (
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader className="p-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-center text-center gap-2">
              <Building className="h-8 w-8 text-primary" />
-             <h1 className="text-2xl font-bold font-headline text-primary">
-                Mi Negocio
+             <h1 className="text-xl font-bold font-headline text-primary break-words w-full">
+                {businessName}
              </h1>
           </div>
         </SidebarHeader>
@@ -56,6 +64,14 @@ export default function BusinessPanelLayout({
                 Tarjetas Fidelidad
                 </SidebarMenuButton>
              </Link>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <Link href="/negocio/ajustes" legacyBehavior passHref>
+                <SidebarMenuButton as="a" tooltip="Ajustes" isActive={pathname === '/negocio/ajustes'}>
+                <Settings />
+                Ajustes
+                </SidebarMenuButton>
+            </Link>
           </SidebarMenuItem>
         </SidebarMenu>
       </Sidebar>
