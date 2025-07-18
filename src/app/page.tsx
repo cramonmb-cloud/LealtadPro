@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Award, Shield, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { findCardByCode, getCardById } from '@/services/loyaltyCardService';
-import { findCustomerByPhone } from '@/services/customerService';
+import { findCustomerByPhone, getCustomer } from '@/services/customerService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function CustomerLogin() {
@@ -35,6 +35,7 @@ export default function CustomerLogin() {
         // Customer found by phone, get their card and log in.
         const card = await getCardById(customer.loyaltyCardId);
         if (card) {
+           // Ensure the full customer object, including ID, is part of the session
            const customerSession = { ...customer, card };
            localStorage.setItem('customer-session', JSON.stringify(customerSession));
            await router.push('/cliente/dashboard');
@@ -52,13 +53,15 @@ export default function CustomerLogin() {
           // First time login, redirect to registration
           await router.push(`/cliente/registro?code=${card.code}`);
         } else if (card.status === 'Assigned' && card.customerId) {
-          // This case should be rare if phone login works, but it's a good fallback.
-          // In a real app, you would create a secure session.
-          // For this prototype, we'll use localStorage.
-          // We need to fetch the customer data again here.
-          const existingCustomer = await findCustomerByPhone(card.customerId); // This might not be right, let's just error for now.
-          setError('Inicie sesión con su número de celular.');
-
+           const assignedCustomer = await getCustomer(card.customerId);
+            if (assignedCustomer) {
+                const customerSession = { ...assignedCustomer, card };
+                localStorage.setItem('customer-session', JSON.stringify(customerSession));
+                await router.push('/cliente/dashboard');
+                return;
+            } else {
+                 setError('No se pudo encontrar al cliente asociado a esta tarjeta. Por favor, inicie sesión con su celular.');
+            }
         } else {
            setError('El estado de esta tarjeta no es válido o no está asociada a un cliente.');
         }
@@ -125,10 +128,10 @@ export default function CustomerLogin() {
       </p>
 
        <div className="absolute bottom-4 right-4">
-        <Link href="/admin" legacyBehavior>
-          <a className="text-muted-foreground hover:text-primary transition-colors" title="Acceso Administrador">
+        <Link href="/admin">
+          <div className="text-muted-foreground hover:text-primary transition-colors cursor-pointer" title="Acceso Administrador">
             <Shield className="h-6 w-6" />
-          </a>
+          </div>
         </Link>
       </div>
     </div>
