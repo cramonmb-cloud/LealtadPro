@@ -25,7 +25,9 @@ export interface NewCustomerData {
 export interface PointTransaction {
     id: string;
     customerId: string;
-    pointsAdded: number;
+    type: 'points' | 'visit';
+    pointsAdded?: number;
+    visitsAdded?: number;
     timestamp: Date;
 }
 
@@ -156,7 +158,7 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
     const transactionData = {
         customerId,
         pointsAdded: pointsToAdd,
-        type: 'points',
+        type: 'points' as const,
         timestamp: serverTimestamp(),
     };
     await addDoc(transactionsCollectionRef, transactionData);
@@ -177,7 +179,7 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
     const transactionData = {
         customerId,
         visitsAdded: visitsToAdd,
-        type: 'visit',
+        type: 'visit' as const,
         timestamp: serverTimestamp(),
     };
     await addDoc(transactionsCollectionRef, transactionData);
@@ -195,6 +197,7 @@ export const getPointTransactionsForCustomer = async (customerId: string): Promi
 
     const transactions = querySnapshot.docs.map(doc => {
         const data = doc.data();
+        // Ensure timestamp exists, otherwise fallback to now
         const timestamp = data.timestamp instanceof Timestamp ? data.timestamp.toDate() : new Date();
         return { id: doc.id, ...data, timestamp } as PointTransaction;
     });
@@ -213,8 +216,9 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
 
     if (customerIds.length === 0) return [];
     
+    // Firestore 'in' query supports a maximum of 30 elements in the array.
     if (customerIds.length > 30) {
-        console.warn("Querying for more than 30 customers, this may fail. Consider pagination.");
+        console.warn("Querying for more than 30 customers, this may fail. Consider pagination for larger datasets.");
     }
 
     const q = query(customersCollectionRef, where("__name__", "in", customerIds));
@@ -245,6 +249,7 @@ export const getRecentTransactionsForBusiness = async (businessId: string, trans
 
     if (customerIds.length === 0) return [];
     
+    // Firestore 'in' query supports a maximum of 30 elements in the array.
     const queryableCustomerIds = customerIds.slice(0, 30);
 
     const q = query(
@@ -265,7 +270,8 @@ export const getRecentTransactionsForBusiness = async (businessId: string, trans
             id: doc.id,
             ...data,
             timestamp,
-            customerName
+            customerName,
+            pointsAdded: data.pointsAdded || 0
         } as EnrichedTransaction);
     });
 
