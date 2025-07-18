@@ -43,6 +43,7 @@ export default function NuevoClientePage() {
         phone: data.phone as string,
         user: data.user as string,
         password: data.password as string,
+        logoUrl: data.logoUrl as string,
         // Default status for new clients
         status: 'active',
       });
@@ -108,6 +109,10 @@ export default function NuevoClientePage() {
               <div className="grid gap-2">
                 <Label htmlFor="address">Domicilio del negocio</Label>
                 <Input id="address" name="address" placeholder="Ej: Av. Siempre Viva 123" required />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="logoUrl">URL del Logotipo</Label>
+                <Input id="logoUrl" name="logoUrl" placeholder="https://example.com/logo.png" />
               </div>
                <div className="grid md:grid-cols-2 gap-4">
                 <div className="grid gap-2">

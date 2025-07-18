@@ -27,7 +27,8 @@ export default function EditarClientePage() {
       address: '',
       phone: '',
       user: '',
-      status: 'active'
+      status: 'active',
+      logoUrl: '',
   });
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -125,6 +126,10 @@ export default function EditarClientePage() {
               <div className="grid gap-2">
                 <Label htmlFor="address">Domicilio del negocio</Label>
                 <Input id="address" name="address" value={formData.address} onChange={handleInputChange} required />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="logoUrl">URL del Logotipo</Label>
+                <Input id="logoUrl" name="logoUrl" value={formData.logoUrl || ''} onChange={handleInputChange} placeholder="https://example.com/logo.png" />
               </div>
                <div className="grid md:grid-cols-2 gap-4">
                 <div className="grid gap-2">

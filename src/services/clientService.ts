@@ -46,10 +46,11 @@ export const getClient = async (id: string): Promise<Client | null> => {
 // NOTE: In a production app, passwords should ALWAYS be hashed before storing.
 // For this prototype, we're storing them as-is to enable the login flow.
 export const addClient = async (clientData: Omit<Client, 'id'>) => {
-    // Set a default theme for new clients
+    // Set a default theme and handle optional logoUrl
     const dataToSave = {
         ...clientData,
-        theme: clientData.theme || 'ocean' 
+        theme: clientData.theme || 'ocean',
+        logoUrl: clientData.logoUrl || ''
     };
     const docRef = await addDoc(clientsCollectionRef, dataToSave);
     return docRef.id;
