@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, User, Star, ScanLine, X, Search, Award, Camera, Footprints, CheckCircle, Plus } from 'lucide-react';
+import { Loader2, User, Star, ScanLine, X, Search, Award, Camera, Footprints, CheckCircle, Plus, RefreshCw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
@@ -84,10 +84,6 @@ export default function RegistrarPuntosView() {
         updateCustomerInSession(updatedCustomer);
         setShowSuccess(true);
         setPointsToAdd('');
-        
-        setTimeout(() => {
-            setShowSuccess(false);
-        }, 2500);
     }
 
     const handleAddPoints = async () => {
@@ -131,7 +127,7 @@ export default function RegistrarPuntosView() {
         setPointsToAdd(prev => String(Number(prev || 0) + amount));
     };
 
-    const resetCustomer = () => {
+    const resetForNewSearch = () => {
         setCustomer(null);
         setSearchValue('');
         setPointsToAdd('');
@@ -201,12 +197,6 @@ export default function RegistrarPuntosView() {
                 <CardContent>
                     {customer ? (
                         <div className="space-y-6 animate-in fade-in">
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-lg font-semibold">Cliente Encontrado</h3>
-                                    <Button variant="ghost" size="sm" onClick={resetCustomer}>
-                                    <X className="mr-2 h-4 w-4" /> Buscar Otro
-                                </Button>
-                            </div>
                             <Card className={cn(
                                 "p-4 space-y-4 transition-all duration-300",
                                 showSuccess && "ring-2 ring-green-500 bg-green-500/10"
@@ -238,18 +228,29 @@ export default function RegistrarPuntosView() {
                                 </div>
                             </Card>
 
-                            <div className="min-h-[160px]">
+                            <div className="min-h-[220px]">
                                 {showSuccess ? (
-                                    <div className="flex flex-col items-center justify-center text-center p-8 bg-green-500/10 rounded-lg animate-in fade-in zoom-in-95">
-                                        <CheckCircle className="h-12 w-12 text-green-500 mb-2"/>
-                                        <p className="font-bold text-lg text-green-700">¡Saldo Actualizado!</p>
+                                    <div className="flex flex-col items-center justify-center text-center p-8 bg-green-500/10 rounded-lg animate-in fade-in zoom-in-95 space-y-6">
+                                        <div>
+                                            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-2"/>
+                                            <p className="font-bold text-lg text-green-700">¡Saldo Actualizado!</p>
+                                            <p className="text-sm text-muted-foreground">El cliente puede ver sus nuevos saldos en su panel.</p>
+                                        </div>
+                                        <Button
+                                            size="lg"
+                                            className="w-full shadow-lg hover:shadow-primary/30 transition-shadow animate-in slide-in-from-bottom-4 duration-500"
+                                            onClick={resetForNewSearch}
+                                        >
+                                            <RefreshCw className="mr-2 h-5 w-5" />
+                                            Buscar Otro Cliente
+                                        </Button>
                                     </div>
                                 ) : (
                                     <div className="space-y-4 animate-in fade-in">
                                        <div className="space-y-2">
                                            <Label htmlFor="points">Puntos a Acreditar (por compra)</Label>
                                            <div className="flex items-center gap-2">
-                                               <Input id="points" type="number" placeholder="Ej: 100" value={pointsToAdd} onChange={(e) => setPointsToAdd(e.target.value)} min="0" disabled={loading}/>
+                                               <Input id="points" type="tel" placeholder="Ej: 100" value={pointsToAdd} onChange={(e) => setPointsToAdd(e.target.value.replace(/\D/g, ''))} min="0" disabled={loading}/>
                                                 <Button onClick={handleAddPoints} disabled={loading || !pointsToAdd}>
                                                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                                     Acreditar
@@ -269,6 +270,11 @@ export default function RegistrarPuntosView() {
                                                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                                 <Footprints className="mr-2 h-4 w-4"/> Registrar 1 Visita
                                            </Button>
+                                       </div>
+                                       <div className="pt-2">
+                                            <Button variant="ghost" size="sm" onClick={resetForNewSearch}>
+                                               <X className="mr-2 h-4 w-4" /> Cancelar y Buscar Otro
+                                            </Button>
                                        </div>
                                     </div>
                                 )}
