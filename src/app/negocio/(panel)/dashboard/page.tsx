@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, Suspense, lazy } from "react";
-import { getRecentTransactionsForBusiness, type EnrichedTransaction } from "@/services/customerService";
+import { getRecentTransactionsForBusiness, getBusinessMetrics, type EnrichedTransaction, type BusinessMetrics } from "@/services/customerService";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 
@@ -64,10 +64,33 @@ const renderActivityDetails = (tx: EnrichedTransaction) => {
     }
 }
 
+const MetricCard = ({ title, value, icon: Icon, loading, note }: { title: string; value?: number; icon: React.ElementType, loading: boolean, note?: string }) => (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">
+          {title}
+        </CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+           <Loader2 className="h-6 w-6 animate-spin" />
+        ) : (
+           <div className="text-2xl font-bold">{value?.toLocaleString() ?? '0'}</div>
+        )}
+        {note && !loading && (
+            <p className="text-xs text-muted-foreground">{note}</p>
+        )}
+      </CardContent>
+    </Card>
+)
 
 export default function BusinessDashboard() {
   const [recentActivity, setRecentActivity] = useState<EnrichedTransaction[]>([]);
   const [loadingActivity, setLoadingActivity] = useState(true);
+  const [metrics, setMetrics] = useState<BusinessMetrics | null>(null);
+  const [loadingMetrics, setLoadingMetrics] = useState(true);
+
   
   const [modalContent, setModalContent] = useState<ModalContent | null>(null);
   
@@ -75,23 +98,31 @@ export default function BusinessDashboard() {
   const [activeView, setActiveView] = useState<string>('dashboard');
 
   useEffect(() => {
-    const fetchActivity = async () => {
-      const session = localStorage.getItem('business-session');
-      if (session) {
+    const session = localStorage.getItem('business-session');
+    if (session) {
         const businessId = JSON.parse(session).id;
-        try {
-          const transactions = await getRecentTransactionsForBusiness(businessId, 5); // Limit to 5 recent
-          setRecentActivity(transactions);
-        } catch (error) {
-          console.error("Failed to fetch recent activity:", error);
-        } finally {
-          setLoadingActivity(false);
-        }
-      } else {
+        const fetchAllData = async () => {
+            setLoadingActivity(true);
+            setLoadingMetrics(true);
+            try {
+                const [transactions, businessMetrics] = await Promise.all([
+                    getRecentTransactionsForBusiness(businessId, 5),
+                    getBusinessMetrics(businessId)
+                ]);
+                setRecentActivity(transactions);
+                setMetrics(businessMetrics);
+            } catch (error) {
+                console.error("Failed to fetch dashboard data:", error);
+            } finally {
+                setLoadingActivity(false);
+                setLoadingMetrics(false);
+            }
+        };
+        fetchAllData();
+    } else {
         setLoadingActivity(false);
-      }
-    };
-    fetchActivity();
+        setLoadingMetrics(false);
+    }
   }, []);
 
   const quickAccessItems = [
@@ -168,58 +199,10 @@ export default function BusinessDashboard() {
         <div>
           <h2 className="text-2xl font-bold mb-4">Métricas de Mi Negocio</h2>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Miembros Totales
-                </CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">152</div>
-                <p className="text-xs text-muted-foreground">
-                  +15 este mes
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Recompensas Canjeadas
-                </CardTitle>
-                <Gift className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">42</div>
-                <p className="text-xs text-muted-foreground">
-                  +8 esta semana
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Puntos Otorgados (Mes)</CardTitle>
-                 <Star className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">12,540</div>
-                <p className="text-xs text-muted-foreground">
-                  +5% desde el mes pasado
-                </p>
-              </CardContent>
-            </Card>
-             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Visitas Recientes (24h)</CardTitle>
-                 <Activity className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">89</div>
-                <p className="text-xs text-muted-foreground">
-                  +12% desde ayer
-                </p>
-              </CardContent>
-            </Card>
+            <MetricCard title="Miembros Totales" value={metrics?.totalMembers} icon={Users} loading={loadingMetrics} note={`${metrics?.newMembersThisMonth || 0} este mes`} />
+            <MetricCard title="Recompensas Canjeadas" value={metrics?.rewardsRedeemed} icon={Gift} loading={loadingMetrics} note="Total histórico" />
+            <MetricCard title="Puntos Otorgados (Mes)" value={metrics?.pointsIssuedThisMonth} icon={Star} loading={loadingMetrics} />
+            <MetricCard title="Visitas Recientes (24h)" value={metrics?.visitsLast24h} icon={Activity} loading={loadingMetrics} />
           </div>
         </div>
         

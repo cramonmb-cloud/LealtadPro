@@ -45,6 +45,14 @@ export type CustomerWithBusiness = {
     businessTheme: string;
 };
 
+export type BusinessMetrics = {
+    totalMembers: number;
+    newMembersThisMonth: number;
+    rewardsRedeemed: number;
+    pointsIssuedThisMonth: number;
+    visitsLast24h: number;
+}
+
 
 const customersCollectionRef = collection(db, "customers");
 const transactionsCollectionRef = collection(db, "pointTransactions");
@@ -303,6 +311,39 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
     return customers.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
 };
 
+// Get all transactions for a specific list of customers
+export const getTransactionsForCustomers = async (customerIds: string[]): Promise<PointTransaction[]> => {
+    if (customerIds.length === 0) return [];
+
+    // Chunk the customerIds array to handle Firestore's 'in' query limit of 30
+    const chunks: string[][] = [];
+    for (let i = 0; i < customerIds.length; i += 30) {
+        chunks.push(customerIds.slice(i, i + 30));
+    }
+
+    const transactionPromises = chunks.map(chunk => {
+        const q = query(transactionsCollectionRef, where("customerId", "in", chunk));
+        return getDocs(q);
+    });
+
+    const querySnapshots = await Promise.all(transactionPromises);
+
+    const transactions: PointTransaction[] = [];
+    querySnapshots.forEach(snapshot => {
+        snapshot.docs.forEach(doc => {
+            const data = doc.data();
+            transactions.push({
+                id: doc.id,
+                ...data,
+                timestamp: data.timestamp instanceof Timestamp ? data.timestamp.toDate() : new Date(),
+            } as PointTransaction);
+        });
+    });
+
+    return transactions;
+};
+
+
 // Get recent transactions for a whole business, enriched with customer names
 export const getRecentTransactionsForBusiness = async (businessId: string, transactionLimit: number = 10): Promise<EnrichedTransaction[]> => {
     const customers = await getAssignedCustomersByBusiness(businessId);
@@ -373,4 +414,37 @@ export const updateCustomerInSession = (customerAndCard: Customer & { card: Loya
         // If there's no session, we create one. This is useful for first registration.
         localStorage.setItem('customer-session', JSON.stringify(customerAndCard));
     }
+};
+
+// Calculate and return key metrics for a specific business
+export const getBusinessMetrics = async (businessId: string): Promise<BusinessMetrics> => {
+    const customers = await getAssignedCustomersByBusiness(businessId);
+    const customerIds = customers.map(c => c.id);
+    const transactions = await getTransactionsForCustomers(customerIds);
+
+    const now = new Date();
+    const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+    const twentyFourHoursAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+
+    const totalMembers = customers.length;
+
+    const newMembersThisMonth = customers.filter(c => c.createdAt >= oneMonthAgo).length;
+
+    const rewardsRedeemed = transactions.filter(t => t.type === 'redemption').length;
+
+    const pointsIssuedThisMonth = transactions
+        .filter(t => t.type === 'points' && t.timestamp >= oneMonthAgo)
+        .reduce((sum, t) => sum + (t.pointsAdded || 0), 0);
+
+    const visitsLast24h = transactions
+        .filter(t => t.type === 'visit' && t.timestamp >= twentyFourHoursAgo)
+        .reduce((sum, t) => sum + (t.visitsAdded || 0), 0);
+    
+    return {
+        totalMembers,
+        newMembersThisMonth,
+        rewardsRedeemed,
+        pointsIssuedThisMonth,
+        visitsLast24h,
+    };
 };
