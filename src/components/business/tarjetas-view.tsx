@@ -5,8 +5,8 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from "@/components/ui/dropdown-menu";
+import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet, PlusCircle } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,18 +23,20 @@ import { useToast } from "@/hooks/use-toast";
 import type { LoyaltyCard } from "@/services/loyaltyCardService";
 import { getCardsByBusiness, addCardsBatch, deleteCard } from "@/services/loyaltyCardService";
 import * as XLSX from 'xlsx';
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 
-const statusLabels: Record<LoyaltyCard['status'], string> = {
-    Unassigned: 'Sin Asignar',
-    Assigned: 'Asignada',
+const statusConfig: Record<LoyaltyCard['status'], { label: string; className: string }> = {
+    Unassigned: { label: 'Sin Asignar', className: 'bg-blue-100 text-blue-800 border-blue-200' },
+    Assigned: { label: 'Asignada', className: 'bg-green-100 text-green-800 border-green-200' },
 };
 
 export default function TarjetasView() {
     const [cards, setCards] = useState<LoyaltyCard[]>([]);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
-    const [batchSize, setBatchSize] = useState(5);
+    const [batchSize, setBatchSize] = useState(10);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
     const [businessId, setBusinessId] = useState<string | null>(null);
     const [cardToDelete, setCardToDelete] = useState<LoyaltyCard | null>(null);
@@ -134,7 +136,7 @@ export default function TarjetasView() {
 
         const worksheetData = dataToExport.map(card => ({
             'Código': card.code,
-            'Estado': statusLabels[card.status],
+            'Estado': statusConfig[card.status].label,
             'Fecha de Generación': card.generatedAt.toLocaleString(),
             'ID Cliente Asignado': card.customerId || 'N/A'
         }));
@@ -165,116 +167,96 @@ export default function TarjetasView() {
     const handleCopyCode = (code: string) => {
         navigator.clipboard.writeText(code);
         setCopiedCode(code);
+        toast({ title: "Código Copiado", description: `El código ${code} está en tu portapapeles.` });
         setTimeout(() => setCopiedCode(null), 2000); 
     }
 
 
   return (
     <div className="space-y-8">
-        <div className="flex items-center justify-between">
-            <div>
-                <h2 className="text-2xl font-bold">Tarjetas de Fidelidad</h2>
-                <p className="text-muted-foreground">Genera y gestiona las tarjetas para tus clientes.</p>
-            </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-             <Card>
-                <CardHeader>
-                    <CardTitle>Generación Rápida</CardTitle>
-                    <CardDescription>Crea tarjetas de fidelidad una por una o en lotes.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <Button onClick={() => handleGenerate(1)} className="w-full" disabled={generating || !businessId}>
-                        {generating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Generar 1 Nueva Tarjeta
-                    </Button>
-
-                    <div className="flex items-end gap-4">
-                        <div className="flex-grow">
-                            <Label htmlFor="batch-size">Cantidad de tarjetas</Label>
-                            <Input
-                                id="batch-size"
-                                type="number"
-                                value={batchSize}
-                                onChange={(e) => setBatchSize(Math.max(1, Math.min(50, Number(e.target.value))))}
-                                min="1"
-                                max="50"
-                            />
-                        </div>
-                        <Button onClick={() => handleGenerate(batchSize)} variant="secondary" disabled={generating || !businessId}>
-                           {generating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                            Generar Lote
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
-            <Card>
-                 <CardHeader>
-                    <CardTitle>Imprimir y Exportar</CardTitle>
-                    <CardDescription>Genera un PDF para imprimir o un Excel para gestionar.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button className="w-full" disabled={cards.length === 0}>
-                                Exportar / Imprimir
-                                <ChevronDown className="ml-2 h-4 w-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-56">
-                             <DropdownMenuSub>
-                                <DropdownMenuSubTrigger>
-                                    <FileSpreadsheet className="mr-2 h-4 w-4" />
-                                    <span>Exportar a Excel</span>
-                                </DropdownMenuSubTrigger>
-                                <DropdownMenuPortal>
-                                <DropdownMenuSubContent>
-                                    <DropdownMenuItem onClick={() => handleExport('all')}>
-                                        Todas ({getFilteredCards('all').length})
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleExport('assigned')}>
-                                        Asignadas ({getFilteredCards('assigned').length})
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleExport('unassigned')}>
-                                        Sin Asignar ({getFilteredCards('unassigned').length})
-                                    </DropdownMenuItem>
-                                </DropdownMenuSubContent>
-                                </DropdownMenuPortal>
-                            </DropdownMenuSub>
-                            <DropdownMenuSub>
-                                <DropdownMenuSubTrigger>
-                                    <Printer className="mr-2 h-4 w-4" />
-                                    <span>Imprimir a PDF</span>
-                                </DropdownMenuSubTrigger>
-                                <DropdownMenuPortal>
-                                <DropdownMenuSubContent>
-                                    <DropdownMenuItem onClick={() => handlePrint('all')}>
-                                        Todas ({getFilteredCards('all').length})
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handlePrint('assigned')}>
-                                        Asignadas ({getFilteredCards('assigned').length})
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handlePrint('unassigned')}>
-                                         Sin Asignar ({getFilteredCards('unassigned').length})
-                                    </DropdownMenuItem>
-                                </DropdownMenuSubContent>
-                                </DropdownMenuPortal>
-                            </DropdownMenuSub>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </CardContent>
-            </Card>
+        <div>
+            <h2 className="text-2xl font-bold">Tarjetas de Fidelidad</h2>
+            <p className="text-muted-foreground">Genera y gestiona las tarjetas para tus clientes.</p>
         </div>
 
         <Card>
             <CardHeader>
-            <CardTitle>Tarjetas Generadas</CardTitle>
-            <CardDescription>
-                Aquí puedes ver todas las tarjetas que has generado para tu negocio.
-            </CardDescription>
+                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                     <div>
+                        <CardTitle>Tarjetas Generadas</CardTitle>
+                        <CardDescription>
+                            Aquí puedes ver todas las tarjetas que has generado.
+                        </CardDescription>
+                     </div>
+                     <div className="flex items-center gap-2 w-full md:w-auto">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" className="w-full md:w-auto" disabled={cards.length === 0}>
+                                    <Download className="mr-2 h-4 w-4" />
+                                    Exportar / Imprimir
+                                    <ChevronDown className="ml-2 h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="w-56">
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <FileSpreadsheet className="mr-2 h-4 w-4" />
+                                        <span>Exportar a Excel</span>
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuPortal>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuItem onClick={() => handleExport('all')}>Todas ({getFilteredCards('all').length})</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleExport('assigned')}>Asignadas ({getFilteredCards('assigned').length})</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleExport('unassigned')}>Sin Asignar ({getFilteredCards('unassigned').length})</DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                    </DropdownMenuPortal>
+                                </DropdownMenuSub>
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <Printer className="mr-2 h-4 w-4" />
+                                        <span>Imprimir a PDF</span>
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuPortal>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuItem onClick={() => handlePrint('all')}>Todas ({getFilteredCards('all').length})</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handlePrint('assigned')}>Asignadas ({getFilteredCards('assigned').length})</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handlePrint('unassigned')}>Sin Asignar ({getFilteredCards('unassigned').length})</DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                    </DropdownMenuPortal>
+                                </DropdownMenuSub>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                     </div>
+                </div>
             </CardHeader>
             <CardContent>
+            <div className="p-4 border rounded-lg bg-muted/50 mb-6">
+                <div className="flex flex-col md:flex-row items-center gap-4">
+                    <p className="font-semibold flex-shrink-0">Generar Nuevas Tarjetas:</p>
+                    <div className="flex items-center gap-2 flex-grow w-full md:w-auto">
+                        <Input
+                            id="batch-size"
+                            type="number"
+                            className="max-w-[100px]"
+                            value={batchSize}
+                            onChange={(e) => setBatchSize(Math.max(1, Math.min(50, Number(e.target.value))))}
+                            min="1"
+                            max="50"
+                        />
+                         <Button onClick={() => handleGenerate(batchSize)} disabled={generating || !businessId} className="flex-grow md:flex-grow-0">
+                           {generating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                            Generar Lote
+                        </Button>
+                    </div>
+                     <Separator orientation="vertical" className="h-6 hidden md:block" />
+                     <Button onClick={() => handleGenerate(1)} variant="secondary" className="w-full md:w-auto" disabled={generating || !businessId}>
+                        {generating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Generar 1 Tarjeta
+                    </Button>
+                </div>
+            </div>
+
             <Table>
                 <TableHeader>
                 <TableRow>
@@ -295,14 +277,20 @@ export default function TarjetasView() {
                     </TableRow>
                 ) : cards.length > 0 ? cards.map((card) => (
                     <TableRow key={card.id}>
-                    <TableCell className="font-mono flex items-center gap-2">
-                        {card.code}
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleCopyCode(card.code)}>
-                            {copiedCode === card.code ? <Check className="text-green-500" /> : <Copy className="h-4 w-4" />}
-                        </Button>
+                    <TableCell>
+                        <div className="flex items-center gap-2 font-mono">
+                             <span>{card.code}</span>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCopyCode(card.code)}>
+                                {copiedCode === card.code ? <Check className="text-green-500" /> : <Copy className="h-4 w-4" />}
+                            </Button>
+                        </div>
                     </TableCell>
                     <TableCell>{card.generatedAt.toLocaleString()}</TableCell>
-                    <TableCell>{statusLabels[card.status]}</TableCell>
+                    <TableCell>
+                        <Badge variant="outline" className={statusConfig[card.status].className}>
+                            {statusConfig[card.status].label}
+                        </Badge>
+                    </TableCell>
                     <TableCell className="text-right">
                        <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -314,7 +302,7 @@ export default function TarjetasView() {
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => handlePrint('all')}>
                                     <Printer className="mr-2 h-4 w-4" />
-                                    Imprimir
+                                    Imprimir esta tarjeta
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem 
@@ -332,7 +320,7 @@ export default function TarjetasView() {
                 )) : (
                     <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
-                            No se han generado tarjetas todavía.
+                            No se han generado tarjetas todavía. Usa los controles de arriba para empezar.
                         </TableCell>
                     </TableRow>
                 )}
