@@ -32,10 +32,19 @@ const rewardsCollectionRef = collection(db, 'rewards');
 export const getRewardsByBusiness = async (businessId: string): Promise<Reward[]> => {
   const q = query(rewardsCollectionRef, where('businessId', '==', businessId));
   const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data(),
-  })) as Reward[];
+  // Correctly map the document data to the Reward interface
+  return querySnapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+      id: doc.id,
+      businessId: data.businessId,
+      name: data.name,
+      description: data.description,
+      mechanic: data.mechanic,
+      value: data.value,
+      icon: data.icon,
+    } as Reward;
+  });
 };
 
 // Get a single reward by ID
