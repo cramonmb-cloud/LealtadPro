@@ -300,9 +300,10 @@ export default function RegistrarPuntosView() {
                                     <div className="flex gap-2">
                                         <Input 
                                             id="search"
+                                            type="tel"
                                             placeholder="Ingresa el código o celular..."
                                             value={searchValue}
-                                            onChange={e => setSearchValue(e.target.value)}
+                                            onChange={e => setSearchValue(e.target.value.replace(/\D/g, ''))}
                                             onKeyPress={(e) => e.key === 'Enter' && handleManualSearch()}
                                         />
                                         <Button onClick={handleManualSearch} disabled={loading || !businessId}>

@@ -108,11 +108,11 @@ export default function CustomerLogin() {
             <Label htmlFor="customer-id">Código o Celular</Label>
             <Input 
               id="customer-id" 
-              type="text" 
+              type="tel" 
               placeholder="Ej: 5512345678 o 123456" 
               required 
               value={loginValue}
-              onChange={(e) => setLoginValue(e.target.value)}
+              onChange={(e) => setLoginValue(e.target.value.replace(/\D/g, ''))}
               onKeyPress={(e) => e.key === 'Enter' && !loading && handleLogin()}
               disabled={loading}
               suppressHydrationWarning={true}
