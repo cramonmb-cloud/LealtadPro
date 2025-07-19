@@ -3,7 +3,7 @@
 
 import { useState, useRef } from "react";
 import QRCode from "react-qr-code";
-import { Card, CardContent, CardHeader, CardFooter, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardFooter, CardDescription, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { getLoyaltyTier } from '@/lib/loyalty';
