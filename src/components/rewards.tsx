@@ -6,13 +6,11 @@ import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import type { Reward } from '@/services/rewardService';
 import { getRewardsByBusiness } from '@/services/rewardService';
 import { useToast } from "@/hooks/use-toast";
-import { Gift, Coffee, Utensils, Percent, Star, Footprints, Loader2, CheckCircle2, Award, Sparkles } from 'lucide-react';
-import { Progress } from "@/components/ui/progress";
+import { Gift, Coffee, Utensils, Percent, Star, Footprints, Loader2, CheckCircle, Award, Sparkles } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { redeemRewardForCustomer, updateCustomerInSession } from "@/services/customerService";
-
 
 const iconMap: { [key: string]: React.ElementType } = {
     Gift: Gift,
@@ -20,7 +18,6 @@ const iconMap: { [key: string]: React.ElementType } = {
     Utensils: Utensils,
     Percent: Percent,
 };
-
 
 function RewardItem({ reward, customer, onRedeem }: { reward: Reward; customer: CustomerSession, onRedeem: (reward: Reward) => void }) {
   const isPoints = reward.mechanic === 'points';
@@ -36,49 +33,71 @@ function RewardItem({ reward, customer, onRedeem }: { reward: Reward; customer: 
   return (
     <WrapperComponent 
       className={cn(
-        "flex flex-col gap-4 p-4 bg-card rounded-lg border text-left",
+        "group relative flex flex-col items-center justify-between gap-4 rounded-xl border p-6 text-center transition-all duration-300",
         canRedeem 
-          ? "hover:border-primary/50 transition-all duration-300 hover:bg-card/90 cursor-pointer shadow-sm" 
-          : "opacity-70"
+          ? "cursor-pointer bg-primary/5 border-primary/20 shadow-lg hover:border-primary/60 hover:shadow-xl" 
+          : "bg-card opacity-70"
       )}
       onClick={() => canRedeem && onRedeem(reward)}
       aria-disabled={!canRedeem}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="bg-primary/10 p-3 rounded-lg">
-            {Icon ? <Icon className="h-6 w-6 text-primary" /> : <Gift className="h-6 w-6 text-primary" />}
-          </div>
-          <div>
-            <p className="font-semibold font-headline">{reward.name}</p>
-            <p className="text-sm text-muted-foreground font-body">{reward.description}</p>
-          </div>
+      {canRedeem && (
+        <div className="absolute top-3 right-3 p-1 bg-green-500 text-white rounded-full">
+            <CheckCircle className="h-4 w-4" />
         </div>
-        <div className="text-right flex-shrink-0 ml-4">
-          <div className="flex items-center gap-1.5 justify-end">
-              {isPoints ? <Star className="h-4 w-4 text-yellow-500" /> : <Footprints className="h-4 w-4 text-primary/80" />}
-              <p className={`font-bold font-headline text-lg ${canRedeem ? 'text-primary' : 'text-muted-foreground'}`}>
+      )}
+       <div className="relative">
+         <svg className="h-24 w-24" viewBox="0 0 36 36">
+            <path
+              className="text-primary/10"
+              d="M18 2.0845
+                a 15.9155 15.9155 0 0 1 0 31.831
+                a 15.9155 15.9155 0 0 1 0 -31.831"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+            />
+            <path
+              className={cn("transition-all duration-500", canRedeem ? 'text-green-500' : 'text-primary')}
+              d="M18 2.0845
+                a 15.9155 15.9155 0 0 1 0 31.831
+                a 15.9155 15.9155 0 0 1 0 -31.831"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeDasharray={`${progress}, 100`}
+            />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+            {Icon ? <Icon className="h-12 w-12 text-primary" /> : <Gift className="h-12 w-12 text-primary" />}
+        </div>
+      </div>
+     
+      <div className="flex flex-col flex-grow justify-center">
+        <p className="font-bold text-lg leading-tight font-headline">{reward.name}</p>
+        <p className="text-sm text-muted-foreground mt-1 font-body">{reward.description}</p>
+      </div>
+      
+      <div className="flex-shrink-0">
+          <div className="flex items-baseline gap-1.5 justify-center">
+              <p className={`text-3xl font-bold font-headline tracking-tighter ${canRedeem ? 'text-primary' : 'text-muted-foreground'}`}>
                   {targetValue.toLocaleString()}
               </p>
+              {isPoints ? <Star className="h-5 w-5 text-yellow-500" /> : <Footprints className="h-5 w-5 text-primary/80" />}
           </div>
-          <p className="text-xs text-muted-foreground font-body">{isPoints ? 'puntos' : 'visitas'}</p>
-        </div>
+          <p className="text-sm text-muted-foreground font-body -mt-1">{isPoints ? 'puntos' : 'visitas'}</p>
       </div>
-      <div>
-         <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
-           <span>Progreso</span>
-           <span>
-            {canRedeem ? (
-              <span className="font-bold text-green-600 flex items-center gap-1">
-                ¡Listo para canjear! <CheckCircle2 className="h-4 w-4" />
+
+       <div className="w-full text-center">
+           {canRedeem ? (
+              <span className="font-bold text-green-600 flex items-center gap-1 justify-center text-sm">
+                ¡Listo para canjear!
               </span>
             ) : (
-               <span className="font-medium">{currentValue.toLocaleString()} / {targetValue.toLocaleString()}</span>
+               <span className="font-medium text-muted-foreground text-sm">{currentValue.toLocaleString()} / {targetValue.toLocaleString()}</span>
             )}
-           </span>
-         </div>
-         <Progress value={progress} className={`h-2 ${canRedeem ? '[&>div]:bg-green-500' : ''}`} />
-      </div>
+       </div>
+
     </WrapperComponent>
   );
 }
@@ -153,7 +172,10 @@ export function Rewards({ customerSession, onSessionUpdate }: { customerSession:
   if (rewards.length === 0) {
      return (
         <div className="w-full space-y-10 text-center">
-            <h2 className="text-3xl font-bold mb-4 font-headline">Recompensas Disponibles</h2>
+            <h2 className="text-3xl font-bold mb-4 font-headline flex items-center justify-center gap-2">
+                <Sparkles className="h-8 w-8 text-primary" />
+                Recompensas
+            </h2>
             <p className="text-muted-foreground">Este negocio aún no ha configurado ninguna recompensa. ¡Vuelve pronto!</p>
         </div>
      );
@@ -164,8 +186,11 @@ export function Rewards({ customerSession, onSessionUpdate }: { customerSession:
   return (
     <div className="w-full space-y-10">
       <section>
-        <h2 className="text-3xl font-bold mb-4 font-headline">Recompensas Disponibles</h2>
-        <div className="space-y-4">
+        <h2 className="text-3xl font-bold mb-6 font-headline flex items-center gap-3">
+             <Sparkles className="h-8 w-8 text-primary" />
+             Recompensas
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {rewards.map((reward) => (
             <RewardItem key={reward.id} reward={reward} customer={customerSession} onRedeem={handleRedeemClick} />
           ))}
@@ -218,3 +243,5 @@ export function Rewards({ customerSession, onSessionUpdate }: { customerSession:
     </div>
   );
 }
+
+    
