@@ -2,7 +2,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints } from "lucide-react";
+import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints, Award } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, Suspense, lazy } from "react";
 import { getRecentTransactionsForBusiness, getBusinessMetrics, type EnrichedTransaction, type BusinessMetrics } from "@/services/customerService";
@@ -14,6 +14,7 @@ const RegistrarPuntosView = lazy(() => import('@/components/business/registrar-p
 const ClientesView = lazy(() => import('@/components/business/clientes-view'));
 const TarjetasView = lazy(() => import('@/components/business/tarjetas-view'));
 const AjustesView = lazy(() => import('@/components/business/ajustes-view'));
+const RecompensasPage = lazy(() => import('@/app/negocio/(panel)/recompensas/page'));
 
 
 type ModalContent = {
@@ -140,6 +141,13 @@ export default function BusinessDashboard() {
       icon: Users,
       component: ClientesView,
     },
+     {
+      id: 'recompensas',
+      title: "Recompensas",
+      description: "Crea y gestiona premios.",
+      icon: Award,
+      component: RecompensasPage,
+    },
     {
       id: 'tarjetas',
       title: "Tarjetas",
@@ -179,7 +187,7 @@ export default function BusinessDashboard() {
       <main className="flex-grow p-4 md:p-8 space-y-8">
          <div>
           <h2 className="text-2xl font-bold mb-4">Acceso Rápido</h2>
-          <div className="grid gap-6 grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 grid-cols-2 lg:grid-cols-5">
             {quickAccessItems.map((item) => (
               <button key={item.id} className="group text-left" onClick={() => handleCardClick(item)}>
                 <Card className="hover:border-primary/80 hover:shadow-lg transition-all duration-300 h-full">
