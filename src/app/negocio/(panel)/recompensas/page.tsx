@@ -61,22 +61,28 @@ export default function RecompensasPage() {
 
    useEffect(() => {
     const session = localStorage.getItem('business-session');
+    let id: string | null = null;
     if (session) {
-      setBusinessId(JSON.parse(session).id);
+      try {
+        id = JSON.parse(session).id;
+        setBusinessId(id);
+      } catch (error) {
+        toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo leer la sesión del negocio." });
+        return;
+      }
     } else {
-      toast({ variant: "destructive", title: "Error de Sesión" });
+      toast({ variant: "destructive", title: "Error de Sesión", description: "No se encontró la sesión del negocio." });
+      return;
     }
-  }, [toast]);
 
-  useEffect(() => {
-    if (!businessId) return;
+    if (!id) return;
 
     const fetchPageData = async () => {
       setLoading(true);
       setLoadingHistory(true);
       try {
-        const rewardsDataPromise = getRewardsByBusiness(businessId);
-        const historyDataPromise = getRedemptionTransactionsForBusiness(businessId);
+        const rewardsDataPromise = getRewardsByBusiness(id as string);
+        const historyDataPromise = getRedemptionTransactionsForBusiness(id as string);
         
         const [rewardsData, historyData] = await Promise.all([rewardsDataPromise, historyDataPromise]);
 
@@ -94,8 +100,9 @@ export default function RecompensasPage() {
         setLoadingHistory(false);
       }
     };
+
     fetchPageData();
-  }, [businessId, toast]);
+  }, [toast]);
 
   const handleOpenModal = (mode: 'add' | 'edit', reward?: Reward) => {
     setModalMode(mode);
