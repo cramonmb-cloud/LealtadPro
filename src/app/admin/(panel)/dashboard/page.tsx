@@ -1,71 +1,92 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Gift, Star, UserPlus, Building } from "lucide-react";
+
+"use client";
+
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Users, Gift, Star, Building, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { getClients } from "@/services/clientService";
+import { getAllCustomersAndTransactions } from "@/services/customerService";
+
+interface GlobalMetrics {
+    activeBusinesses: number;
+    totalMembers: number;
+    rewardsRedeemed: number;
+    pointsIssued: number;
+}
 
 export default function AdminDashboard() {
+  const [metrics, setMetrics] = useState<GlobalMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMetrics = async () => {
+        setLoading(true);
+        try {
+            const [clients, { customers, transactions }] = await Promise.all([
+                getClients(),
+                getAllCustomersAndTransactions()
+            ]);
+
+            const activeBusinesses = clients.filter(c => c.status === 'active').length;
+            const totalMembers = customers.length;
+            const rewardsRedeemed = transactions.filter(t => t.type === 'redemption').length;
+            const pointsIssued = transactions
+                .filter(t => t.type === 'points')
+                .reduce((sum, t) => sum + (t.pointsAdded || 0), 0);
+            
+            setMetrics({
+                activeBusinesses,
+                totalMembers,
+                rewardsRedeemed,
+                pointsIssued
+            });
+
+        } catch (error) {
+            console.error("Failed to fetch global metrics:", error);
+            // Optionally, set some error state here
+        } finally {
+            setLoading(false);
+        }
+    };
+    
+    fetchMetrics();
+  }, []);
+
+  const MetricCard = ({ title, value, icon: Icon }: { title: string; value?: number; icon: React.ElementType }) => (
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">
+            {title}
+          </CardTitle>
+          <Icon className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+             <Loader2 className="h-6 w-6 animate-spin" />
+          ) : (
+             <div className="text-2xl font-bold">{value?.toLocaleString() ?? '0'}</div>
+          )}
+        </CardContent>
+      </Card>
+  )
+
   return (
       <main className="flex-grow p-4 md:p-8">
         <h2 className="text-2xl font-bold mb-6">Métricas Globales</h2>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Clientes Activos
-              </CardTitle>
-              <Building className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">12</div>
-              <p className="text-xs text-muted-foreground">
-                +2 este mes
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Miembros Fidelidad
-              </CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">1,234</div>
-              <p className="text-xs text-muted-foreground">
-                +20.1% desde el mes pasado
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Recompensas Canjeadas</CardTitle>
-               <Gift className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">573</div>
-              <p className="text-xs text-muted-foreground">
-                +180.1% desde el mes pasado
-              </p>
-            </CardContent>
-          </Card>
-           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Puntos Emitidos</CardTitle>
-               <Star className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">1,250,340</div>
-              <p className="text-xs text-muted-foreground">
-                +19% desde el mes pasado
-              </p>
-            </CardContent>
-          </Card>
+          <MetricCard title="Negocios Activos" value={metrics?.activeBusinesses} icon={Building} />
+          <MetricCard title="Total Miembros Fidelidad" value={metrics?.totalMembers} icon={Users} />
+          <MetricCard title="Recompensas Canjeadas" value={metrics?.rewardsRedeemed} icon={Gift} />
+          <MetricCard title="Puntos Emitidos" value={metrics?.pointsIssued} icon={Star} />
         </div>
         <div className="mt-8">
             <Card>
                 <CardHeader>
                     <CardTitle>Actividad Reciente Global</CardTitle>
+                    <CardDescription>Próximamente: un feed de las últimas transacciones en toda la plataforma.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <p>Aquí se mostrará una tabla o lista de la actividad reciente de todos los clientes.</p>
+                    <p className="text-muted-foreground italic">El desarrollo de esta sección está en progreso.</p>
                 </CardContent>
             </Card>
         </div>

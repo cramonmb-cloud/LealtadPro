@@ -340,6 +340,22 @@ export const getRecentTransactionsForBusiness = async (businessId: string, trans
     return transactions;
 };
 
+// Get ALL customers and ALL transactions for global metrics
+export const getAllCustomersAndTransactions = async (): Promise<{ customers: Customer[], transactions: PointTransaction[] }> => {
+    const customersSnapshot = await getDocs(customersCollectionRef);
+    const customers = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
+    
+    const transactionsSnapshot = await getDocs(transactionsCollectionRef);
+    const transactions = transactionsSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const timestamp = data.timestamp instanceof Timestamp ? data.timestamp.toDate() : new Date();
+        return { id: doc.id, ...data, timestamp } as PointTransaction;
+    });
+
+    return { customers, transactions };
+}
+
+
 // Helper function to update the customer data in localStorage session
 export const updateCustomerInSession = (customerAndCard: Customer & { card: LoyaltyCard }) => {
     const sessionData = localStorage.getItem('customer-session');
