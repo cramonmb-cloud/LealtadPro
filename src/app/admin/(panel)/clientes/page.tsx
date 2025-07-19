@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2, Building, User, Phone } from "lucide-react";
+import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2, Building, User, Phone, Edit } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
@@ -19,22 +19,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import type { Client } from "@/services/clientService";
 import { getClients, updateClientStatus, deleteClient } from "@/services/clientService";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { EditarNegocioForm } from "@/components/admin/EditarNegocioForm";
 
 
 export default function AdminClientesPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
+  const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
 
-  useEffect(() => {
-    const fetchClients = async () => {
+  const fetchClients = async () => {
       try {
         const clientsData = await getClients();
         setClients(clientsData);
@@ -49,15 +52,20 @@ export default function AdminClientesPage() {
         setLoading(false);
       }
     };
+
+  useEffect(() => {
     fetchClients();
   }, [toast]);
   
   const handleViewPanel = (client: Client) => {
-    // Store the client session in localStorage to "impersonate" them
     localStorage.setItem('business-session', JSON.stringify(client));
-    // Redirect to the business dashboard
     router.push('/negocio/dashboard');
   };
+
+  const handleEdit = (client: Client) => {
+    setClientToEdit(client);
+    setIsEditModalOpen(true);
+  }
 
   const handleToggleStatus = async (client: Client) => {
     const newStatus = client.status === 'active' ? 'inactive' : 'active';
@@ -153,8 +161,8 @@ export default function AdminClientesPage() {
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                             <DropdownMenuItem onClick={() => handleViewPanel(client)}>Ver Panel</DropdownMenuItem>
-                                            <DropdownMenuItem asChild>
-                                                <Link href={`/admin/clientes/${client.id}/editar`}>Editar</Link>
+                                            <DropdownMenuItem onClick={() => handleEdit(client)}>
+                                              <Edit className="mr-2 h-4 w-4" /> Editar
                                             </DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => handleToggleStatus(client)}>
                                                 {client.status === 'active' ? 'Desactivar' : 'Activar'}
@@ -186,7 +194,6 @@ export default function AdminClientesPage() {
             </div>
         )}
 
-      {/* Confirmation Dialog */}
       <AlertDialog open={!!clientToDelete} onOpenChange={() => setClientToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -206,6 +213,28 @@ export default function AdminClientesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Editar Negocio: {clientToEdit?.businessName}</DialogTitle>
+            <DialogDescription>
+              Actualiza los datos del negocio en la plataforma.
+            </DialogDescription>
+          </DialogHeader>
+          {clientToEdit && (
+            <EditarNegocioForm 
+              client={clientToEdit}
+              onSuccess={() => {
+                setIsEditModalOpen(false);
+                fetchClients();
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
+
+    
