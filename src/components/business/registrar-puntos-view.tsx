@@ -15,6 +15,7 @@ import { findCustomersByPhone, getCustomer, addPointsToCustomer, addVisitToCusto
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { useZxing } from "react-zxing";
 import { cn } from '@/lib/utils';
+import { Separator } from '../ui/separator';
 
 
 export default function RegistrarPuntosView() {
@@ -271,11 +272,15 @@ export default function RegistrarPuntosView() {
                                                 <Footprints className="mr-2 h-4 w-4"/> Registrar 1 Visita
                                            </Button>
                                        </div>
-                                       <div className="pt-2">
-                                            <Button variant="ghost" size="sm" onClick={resetForNewSearch}>
-                                               <X className="mr-2 h-4 w-4" /> Cancelar y Buscar Otro
-                                            </Button>
-                                       </div>
+                                       <Separator className="my-6" />
+                                        <Button 
+                                            variant="outline"
+                                            size="lg" 
+                                            className="w-full transition-all hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50"
+                                            onClick={resetForNewSearch}
+                                        >
+                                            <RefreshCw className="mr-2 h-4 w-4" /> Cancelar y Buscar Otro
+                                        </Button>
                                     </div>
                                 )}
                             </div>
