@@ -61,6 +61,7 @@ export default function AdminClientesPage() {
   
   const handleViewPanel = (client: Client) => {
     localStorage.setItem('business-session', JSON.stringify(client));
+    localStorage.setItem('admin-viewing', 'true');
     router.push('/negocio/dashboard');
   };
 

@@ -3,7 +3,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Building, LogOut, LayoutDashboard, CreditCard, Settings, ScanLine, Users, Award } from "lucide-react";
+import { Building, LogOut, LayoutDashboard, CreditCard, Settings, ScanLine, Users, Award, Shield } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from 'next/link';
@@ -20,15 +20,19 @@ export default function BusinessPanelLayout({
   const [businessLogo, setBusinessLogo] = useState<string | undefined>(undefined);
   const [isMounted, setIsMounted] = useState(false);
   const [activeView, setActiveView] = useState(pathname);
+  const [isAdminViewing, setIsAdminViewing] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
     const session = localStorage.getItem('business-session');
+    const adminViewing = localStorage.getItem('admin-viewing') === 'true';
+    setIsAdminViewing(adminViewing);
+
     if (session) {
       const businessData = JSON.parse(session);
       setBusinessName(businessData.businessName);
       setBusinessLogo(businessData.logoUrl);
-    } else {
+    } else if (!adminViewing) {
       router.push('/negocio/login');
     }
 
@@ -60,6 +64,12 @@ export default function BusinessPanelLayout({
   const handleLogout = () => {
     localStorage.removeItem('business-session');
     router.push('/negocio/login');
+  };
+
+  const handleReturnToAdmin = () => {
+    localStorage.removeItem('business-session');
+    localStorage.removeItem('admin-viewing');
+    router.push('/admin/clientes');
   };
 
   const menuItems = [
@@ -111,10 +121,17 @@ export default function BusinessPanelLayout({
             <SidebarTrigger />
             <h1 className="text-xl font-semibold">Panel de Negocio</h1>
           </div>
-          <Button variant="outline" size="sm" onClick={handleLogout}>
+          {isAdminViewing ? (
+            <Button variant="outline" size="sm" onClick={handleReturnToAdmin}>
+              <Shield className="mr-2 h-4 w-4" />
+              Regresar al Admin
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               Cerrar Sesión
-          </Button>
+            </Button>
+          )}
         </header>
         {children}
       </SidebarInset>
