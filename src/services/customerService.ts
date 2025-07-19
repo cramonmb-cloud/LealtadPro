@@ -386,6 +386,43 @@ export const getRecentTransactionsForBusiness = async (businessId: string, trans
     return transactions;
 };
 
+// Get redemption transactions for a whole business, enriched with customer names
+export const getRedemptionTransactionsForBusiness = async (businessId: string, transactionLimit: number = 20): Promise<EnrichedTransaction[]> => {
+    const customers = await getAssignedCustomersByBusiness(businessId);
+    if (customers.length === 0) return [];
+
+    const customerIds = customers.map(c => c.id);
+    const customerNameMap = new Map(customers.map(c => [c.id, c.fullName]));
+
+    const queryableCustomerIds = customerIds.slice(0, 30); // Handle 'in' query limit
+
+    const q = query(
+        transactionsCollectionRef,
+        where("customerId", "in", queryableCustomerIds),
+        where("type", "==", "redemption"),
+        orderBy("timestamp", "desc"),
+        limit(transactionLimit)
+    );
+    const querySnapshot = await getDocs(q);
+
+    const transactions: EnrichedTransaction[] = [];
+    querySnapshot.forEach(doc => {
+        const data = doc.data();
+        const customerName = customerNameMap.get(data.customerId) || 'Cliente Desconocido';
+        const timestamp = data.timestamp instanceof Timestamp ? data.timestamp.toDate() : new Date();
+
+        transactions.push({
+            id: doc.id,
+            ...data,
+            timestamp,
+            customerName,
+        } as EnrichedTransaction);
+    });
+
+    return transactions;
+};
+
+
 // Get ALL customers and ALL transactions for global metrics
 export const getAllCustomersAndTransactions = async (): Promise<{ customers: Customer[], transactions: PointTransaction[] }> => {
     const customersSnapshot = await getDocs(customersCollectionRef);

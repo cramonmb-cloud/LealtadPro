@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, MoreHorizontal, Loader2, Edit, Trash2, Gift, Coffee, Utensils, Percent, Star, Footprints, AlertCircle } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Loader2, Edit, Trash2, Gift, Coffee, Utensils, Percent, Star, Footprints, AlertCircle, History, User, Calendar } from "lucide-react";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -34,6 +34,9 @@ import { useToast } from "@/hooks/use-toast";
 import type { Reward } from "@/services/rewardService";
 import { getRewardsByBusiness, addReward, updateReward, deleteReward } from "@/services/rewardService";
 import { Badge } from "@/components/ui/badge";
+import type { EnrichedTransaction } from "@/services/customerService";
+import { getRedemptionTransactionsForBusiness } from "@/services/customerService";
+
 
 const iconMap: { [key: string]: React.ElementType } = {
     Gift: Gift,
@@ -45,7 +48,9 @@ const iconMap: { [key: string]: React.ElementType } = {
 
 export default function RecompensasPage() {
   const [rewards, setRewards] = useState<Reward[]>([]);
+  const [redemptionHistory, setRedemptionHistory] = useState<EnrichedTransaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
   const [currentReward, setCurrentReward] = useState<Reward | null>(null);
@@ -65,23 +70,31 @@ export default function RecompensasPage() {
 
   useEffect(() => {
     if (!businessId) return;
-    const fetchRewards = async () => {
+
+    const fetchPageData = async () => {
       setLoading(true);
+      setLoadingHistory(true);
       try {
-        const rewardsData = await getRewardsByBusiness(businessId);
+        const rewardsDataPromise = getRewardsByBusiness(businessId);
+        const historyDataPromise = getRedemptionTransactionsForBusiness(businessId);
+        
+        const [rewardsData, historyData] = await Promise.all([rewardsDataPromise, historyDataPromise]);
+
         setRewards(rewardsData);
+        setRedemptionHistory(historyData);
       } catch (error) {
-        console.error("Error fetching rewards: ", error);
+        console.error("Error fetching page data: ", error);
         toast({
           variant: "destructive",
           title: "Error",
-          description: "No se pudieron cargar las recompensas.",
+          description: "No se pudieron cargar los datos de recompensas.",
         });
       } finally {
         setLoading(false);
+        setLoadingHistory(false);
       }
     };
-    fetchRewards();
+    fetchPageData();
   }, [businessId, toast]);
 
   const handleOpenModal = (mode: 'add' | 'edit', reward?: Reward) => {
@@ -104,91 +117,149 @@ export default function RecompensasPage() {
   };
 
   return (
-    <main className="flex-grow p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold">Gestión de Recompensas</h2>
-          <p className="text-muted-foreground">Define los premios para tus clientes.</p>
+    <main className="flex-grow p-4 md:p-8 space-y-8">
+      <div>
+        <div className="flex items-center justify-between mb-6">
+            <div>
+            <h2 className="text-2xl font-bold">Gestión de Recompensas</h2>
+            <p className="text-muted-foreground">Define los premios para tus clientes.</p>
+            </div>
+            <Button onClick={() => handleOpenModal('add')}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Nueva Recompensa
+            </Button>
         </div>
-        <Button onClick={() => handleOpenModal('add')}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Nueva Recompensa
-        </Button>
-      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Recompensas del Negocio</CardTitle>
-          <CardDescription>
-            Lista de todas las recompensas disponibles en tu programa.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Recompensa</TableHead>
-                <TableHead>Mecánica</TableHead>
-                <TableHead>Valor Requerido</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+        <Card>
+            <CardHeader>
+            <CardTitle>Recompensas del Negocio</CardTitle>
+            <CardDescription>
+                Lista de todas las recompensas disponibles en tu programa.
+            </CardDescription>
+            </CardHeader>
+            <CardContent>
+            <Table>
+                <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center h-24">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                  </TableCell>
+                    <TableHead>Recompensa</TableHead>
+                    <TableHead>Mecánica</TableHead>
+                    <TableHead>Valor Requerido</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
-              ) : rewards.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
-                    <AlertCircle className="mx-auto h-6 w-6 mb-2" />
-                    No has creado ninguna recompensa todavía.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                rewards.map((reward) => {
-                  const Icon = iconMap[reward.icon];
-                  return (
-                    <TableRow key={reward.id}>
-                      <TableCell className="font-medium flex items-center gap-3">
-                         {Icon && <Icon className="h-5 w-5 text-primary" />}
-                        {reward.name}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={reward.mechanic === 'points' ? 'default' : 'secondary'}>
-                          {reward.mechanic === 'points' ? <Star className="mr-1.5 h-3 w-3" /> : <Footprints className="mr-1.5 h-3 w-3" />}
-                          {reward.mechanic === 'points' ? 'Puntos' : 'Visitas'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{reward.value.toLocaleString()}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleOpenModal('edit', reward)}>
-                              <Edit className="mr-2 h-4 w-4" /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => setRewardToDelete(reward)}>
-                              <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
+                </TableHeader>
+                <TableBody>
+                {loading ? (
+                    <TableRow>
+                    <TableCell colSpan={4} className="text-center h-24">
+                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                    </TableCell>
                     </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                ) : rewards.length === 0 ? (
+                    <TableRow>
+                    <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
+                        <AlertCircle className="mx-auto h-6 w-6 mb-2" />
+                        No has creado ninguna recompensa todavía.
+                    </TableCell>
+                    </TableRow>
+                ) : (
+                    rewards.map((reward) => {
+                    const Icon = iconMap[reward.icon];
+                    return (
+                        <TableRow key={reward.id}>
+                        <TableCell className="font-medium flex items-center gap-3">
+                            {Icon && <Icon className="h-5 w-5 text-primary" />}
+                            {reward.name}
+                        </TableCell>
+                        <TableCell>
+                            <Badge variant={reward.mechanic === 'points' ? 'default' : 'secondary'}>
+                            {reward.mechanic === 'points' ? <Star className="mr-1.5 h-3 w-3" /> : <Footprints className="mr-1.5 h-3 w-3" />}
+                            {reward.mechanic === 'points' ? 'Puntos' : 'Visitas'}
+                            </Badge>
+                        </TableCell>
+                        <TableCell>{reward.value.toLocaleString()}</TableCell>
+                        <TableCell className="text-right">
+                            <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleOpenModal('edit', reward)}>
+                                <Edit className="mr-2 h-4 w-4" /> Editar
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => setRewardToDelete(reward)}>
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                        </TableRow>
+                    );
+                    })
+                )}
+                </TableBody>
+            </Table>
+            </CardContent>
+        </Card>
+      </div>
+      
+      <div>
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <History className="h-5 w-5" />
+                    Historial de Canjes
+                </CardTitle>
+                <CardDescription>
+                    Aquí se muestran las últimas recompensas que tus clientes han canjeado.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Cliente</TableHead>
+                            <TableHead>Recompensa Canjeada</TableHead>
+                            <TableHead>Fecha del Canje</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {loadingHistory ? (
+                            <TableRow>
+                                <TableCell colSpan={3} className="h-24 text-center">
+                                    <Loader2 className="h-6 w-6 animate-spin mx-auto" />
+                                </TableCell>
+                            </TableRow>
+                        ) : redemptionHistory.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                    Aún no se ha canjeado ninguna recompensa.
+                                </TableCell>
+                            </TableRow>
+                        ) : (
+                            redemptionHistory.map(tx => (
+                                <TableRow key={tx.id}>
+                                    <TableCell className="font-medium flex items-center gap-2">
+                                        <User className="h-4 w-4 text-muted-foreground" />
+                                        {tx.customerName}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="outline">{tx.rewardName}</Badge>
+                                    </TableCell>
+                                    <TableCell className="flex items-center gap-2 text-muted-foreground">
+                                        <Calendar className="h-4 w-4"/>
+                                        {tx.timestamp.toLocaleDateString()}
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+      </div>
 
       <RewardFormModal
         isOpen={isModalOpen}
