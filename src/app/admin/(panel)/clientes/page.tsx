@@ -4,9 +4,8 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2 } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2, Building, User, Phone } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +22,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import type { Client } from "@/services/clientService";
 import { getClients, updateClientStatus, deleteClient } from "@/services/clientService";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
 
 export default function AdminClientesPage() {
@@ -103,7 +104,7 @@ export default function AdminClientesPage() {
 
   return (
     <main className="flex-grow p-4 md:p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-8">
         <div>
           <h2 className="text-2xl font-bold">Administración de Negocios</h2>
           <p className="text-muted-foreground">Gestiona los negocios que utilizan la plataforma.</p>
@@ -116,79 +117,74 @@ export default function AdminClientesPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Negocios Registrados</CardTitle>
-          <CardDescription>
-            Lista de todos los negocios administradores en el sistema.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Negocio</TableHead>
-                <TableHead>Dueño</TableHead>
-                <TableHead>Teléfono</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24">
-                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                        <p>Cargando negocios...</p>
-                    </TableCell>
-                </TableRow>
-              ) : clients.length === 0 ? (
-                <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24">
-                        No hay negocios registrados.
-                    </TableCell>
-                </TableRow>
-              ) : (
-                clients.map((client) => (
-                    <TableRow key={client.id}>
-                    <TableCell className="font-medium">{client.businessName}</TableCell>
-                    <TableCell>{client.ownerName}</TableCell>
-                    <TableCell>{client.phone}</TableCell>
-                    <TableCell>
-                        <Badge variant={client.status === 'active' ? 'default' : 'secondary'}>
-                        {client.status === 'active' ? 'Activo' : 'Inactivo'}
+        {loading ? (
+            <div className="flex flex-col items-center justify-center h-64">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                <p className="mt-4 text-muted-foreground">Cargando negocios...</p>
+            </div>
+        ) : clients.length === 0 ? (
+             <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-lg">
+                <Building className="h-16 w-16 text-muted-foreground mb-4" />
+                <h3 className="text-xl font-semibold">No hay negocios registrados</h3>
+                <p className="text-muted-foreground">Haz clic en "Registrar Nuevo Negocio" para empezar.</p>
+            </div>
+        ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {clients.map((client, index) => (
+                    <Card key={client.id} className="group relative overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 animate-in fade-in slide-in-from-bottom-4" style={{ animationDelay: `${index * 50}ms`}}>
+                        <CardHeader className="items-center text-center p-6 bg-muted/30">
+                           <Avatar className="h-20 w-20 mb-4 border-4 border-background shadow-md">
+                                {client.logoUrl ? (
+                                    <AvatarImage src={client.logoUrl} alt={client.businessName} />
+                                ) : (
+                                    <AvatarFallback className="bg-primary/10 text-primary">
+                                        <Building className="h-8 w-8" />
+                                    </AvatarFallback>
+                                )}
+                            </Avatar>
+                            <div className="w-full">
+                                <div className="flex justify-center items-center gap-2">
+                                    <CardTitle className="text-xl">{client.businessName}</CardTitle>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0 opacity-50 group-hover:opacity-100 transition-opacity">
+                                                <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem onClick={() => handleViewPanel(client)}>Ver Panel</DropdownMenuItem>
+                                            <DropdownMenuItem asChild>
+                                                <Link href={`/admin/clientes/${client.id}/editar`}>Editar</Link>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => handleToggleStatus(client)}>
+                                                {client.status === 'active' ? 'Desactivar' : 'Activar'}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => setClientToDelete(client)}>
+                                                Eliminar
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="p-6 pt-4 text-sm text-muted-foreground space-y-3">
+                            <div className="flex items-center gap-3">
+                                <User className="h-4 w-4 shrink-0" />
+                                <span>{client.ownerName}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <Phone className="h-4 w-4 shrink-0" />
+                                <span>{client.phone}</span>
+                            </div>
+                        </CardContent>
+                         <Badge variant={client.status === 'active' ? 'default' : 'secondary'} className={cn("absolute top-4 right-4 transition-all duration-300", client.status === 'active' && "bg-green-500 hover:bg-green-600")}>
+                            {client.status === 'active' ? 'Activo' : 'Inactivo'}
                         </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                        <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleViewPanel(client)}>Ver Panel</DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                            <Link href={`/admin/clientes/${client.id}/editar`}>Editar</Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleStatus(client)}>
-                                {client.status === 'active' ? 'Desactivar' : 'Activar'}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => setClientToDelete(client)}>
-                                Eliminar
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                        </DropdownMenu>
-                    </TableCell>
-                    </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                    </Card>
+                ))}
+            </div>
+        )}
 
       {/* Confirmation Dialog */}
       <AlertDialog open={!!clientToDelete} onOpenChange={() => setClientToDelete(null)}>
