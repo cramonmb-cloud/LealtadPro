@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2, Building, User, Phone, Edit } from "lucide-react";
-import Link from "next/link";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -26,6 +25,7 @@ import { getClients, updateClientStatus, deleteClient } from "@/services/clientS
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { EditarNegocioForm } from "@/components/admin/EditarNegocioForm";
+import { RegistrarNegocioForm } from "@/components/admin/RegistrarNegocioForm";
 
 
 export default function AdminClientesPage() {
@@ -34,10 +34,12 @@ export default function AdminClientesPage() {
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
 
   const fetchClients = async () => {
+      setLoading(true);
       try {
         const clientsData = await getClients();
         setClients(clientsData);
@@ -55,7 +57,7 @@ export default function AdminClientesPage() {
 
   useEffect(() => {
     fetchClients();
-  }, [toast]);
+  }, []);
   
   const handleViewPanel = (client: Client) => {
     localStorage.setItem('business-session', JSON.stringify(client));
@@ -117,11 +119,9 @@ export default function AdminClientesPage() {
           <h2 className="text-2xl font-bold">Administración de Negocios</h2>
           <p className="text-muted-foreground">Gestiona los negocios que utilizan la plataforma.</p>
         </div>
-        <Button asChild>
-          <Link href="/admin/clientes/nuevo">
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Registrar Nuevo Negocio
-          </Link>
+        <Button onClick={() => setIsNewModalOpen(true)}>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Registrar Nuevo Negocio
         </Button>
       </div>
 
@@ -233,8 +233,23 @@ export default function AdminClientesPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <Dialog open={isNewModalOpen} onOpenChange={setIsNewModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Registrar Nuevo Negocio</DialogTitle>
+            <DialogDescription>
+              Completa los datos para dar de alta un nuevo negocio en la plataforma.
+            </DialogDescription>
+          </DialogHeader>
+          <RegistrarNegocioForm 
+            onSuccess={() => {
+              setIsNewModalOpen(false);
+              fetchClients();
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
-
-    
