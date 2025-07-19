@@ -1,48 +1,61 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import QRCode from "react-qr-code";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardFooter, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { getLoyaltyTier } from '@/lib/loyalty';
-import { Star, Phone, Pencil, Footprints } from 'lucide-react';
+import { Star, Phone, Pencil, Footprints, Loader2 } from 'lucide-react';
 import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import { cn } from "@/lib/utils";
+import { uploadProfilePicture } from "@/services/storageService";
+import { updateCustomerAvatar, updateCustomerInSession } from "@/services/customerService";
+import { useToast } from "@/hooks/use-toast";
 
-export function LoyaltyCard({ customerSession }: { customerSession: CustomerSession }) {
-  const { id, fullName, phone, points = 0, visits = 0, card } = customerSession;
+interface LoyaltyCardProps {
+  customerSession: CustomerSession;
+  businessLogoUrl?: string;
+  onSessionUpdate: (session: CustomerSession) => void;
+}
+
+export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate }: LoyaltyCardProps) {
+  const { id, fullName, phone, points = 0, visits = 0, card, avatarUrl } = customerSession;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
-  const [avatarSrc, setAvatarSrc] = useState('https://placehold.co/100x100.png');
   const [isHovering, setIsHovering] = useState(false);
-
-  useEffect(() => {
-    const savedAvatar = localStorage.getItem(`avatar-${id}`);
-    if (savedAvatar) {
-      setAvatarSrc(savedAvatar);
-    }
-  }, [id]);
+  const [isUploading, setIsUploading] = useState(false);
   
   const currentTier = getLoyaltyTier(points);
 
   const handleEditClick = () => {
+    if (isUploading) return;
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64String = reader.result as string;
-        localStorage.setItem(`avatar-${id}`, base64String);
-        setAvatarSrc(base64String);
-      };
-      reader.readAsDataURL(file);
+      setIsUploading(true);
+      try {
+        const downloadUrl = await uploadProfilePicture(id, file);
+        const updatedCustomer = await updateCustomerAvatar(id, downloadUrl);
+        const updatedSession = { ...customerSession, ...updatedCustomer };
+        onSessionUpdate(updatedSession);
+        updateCustomerInSession(updatedSession);
+        toast({ title: "Foto de perfil actualizada", description: "Tu nueva foto ya está visible." });
+      } catch (error) {
+        console.error("Error uploading profile picture:", error);
+        toast({ variant: "destructive", title: "Error", description: "No se pudo subir tu foto de perfil." });
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
+
+  const displayAvatar = avatarUrl || businessLogoUrl || 'https://placehold.co/100x100.png';
 
   return (
     <Card className="w-full max-w-md mx-auto shadow-2xl bg-card/80 backdrop-blur-sm border-primary/20 rounded-2xl overflow-hidden">
@@ -54,18 +67,24 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
             onMouseLeave={() => setIsHovering(false)}
           >
             <Avatar className="h-20 w-20 border-2 border-primary">
-              <AvatarImage src={avatarSrc} alt={fullName} data-ai-hint="person avatar" />
+              <AvatarImage src={displayAvatar} alt={fullName} data-ai-hint="person avatar" />
               <AvatarFallback>{fullName.charAt(0)}</AvatarFallback>
             </Avatar>
             <button
               onClick={handleEditClick}
               className={cn(
                 "absolute inset-0 flex items-center justify-center bg-black/50 rounded-full text-white transition-opacity duration-300",
-                isHovering ? "opacity-100" : "opacity-0"
+                (isHovering || isUploading) ? "opacity-100" : "opacity-0",
+                isUploading ? "cursor-not-allowed" : "cursor-pointer"
               )}
               aria-label="Edit profile picture"
+              disabled={isUploading}
             >
-              <Pencil className="w-6 h-6" />
+              {isUploading ? (
+                <Loader2 className="w-6 h-6 animate-spin" />
+              ) : (
+                <Pencil className="w-6 h-6" />
+              )}
             </button>
             <input
               type="file"
@@ -73,6 +92,7 @@ export function LoyaltyCard({ customerSession }: { customerSession: CustomerSess
               onChange={handleFileChange}
               className="hidden"
               accept="image/png, image/jpeg, image/gif"
+              disabled={isUploading}
             />
           </div>
           <div>

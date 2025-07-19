@@ -15,6 +15,7 @@ export interface Customer {
   points: number;
   visits: number; // New field for visits
   createdAt: Date;
+  avatarUrl?: string; // Add avatar URL
 }
 
 export interface NewCustomerData {
@@ -73,6 +74,7 @@ export const getCustomer = async (id: string): Promise<Customer | null> => {
             loyaltyCardCode: card?.code,
             points: data.points || 0,
             visits: data.visits || 0,
+            avatarUrl: data.avatarUrl || '',
         } as Customer;
     } else {
         console.log("No such customer document!");
@@ -143,6 +145,7 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
         loyaltyCardId: card.id,
         points: 0,
         visits: 0, // Initialize visits
+        avatarUrl: '', // Initialize avatar
         createdAt: serverTimestamp(),
     };
     
@@ -159,6 +162,16 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
         customerId: customerDocRef.id,
         cardId: card.id,
     };
+};
+
+// Update a customer's avatar URL
+export const updateCustomerAvatar = async (customerId: string, avatarUrl: string): Promise<Customer> => {
+    if (!customerId) throw new Error("Customer ID is missing.");
+    const customerRef = doc(db, "customers", customerId);
+    await updateDoc(customerRef, { avatarUrl });
+    const updatedCustomer = await getCustomer(customerId);
+    if (!updatedCustomer) throw new Error("Failed to retrieve updated customer.");
+    return updatedCustomer;
 };
 
 // Add points to a customer's balance and log the transaction
