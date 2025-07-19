@@ -167,6 +167,7 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
     const transactionData = {
         customerId,
         pointsAdded: pointsToAdd,
+        visitsAdded: 0,
         type: 'points' as const,
         timestamp: serverTimestamp(),
     };
@@ -194,6 +195,7 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
     const transactionData = {
         customerId,
         visitsAdded: visitsToAdd,
+        pointsAdded: 0,
         type: 'visit' as const,
         timestamp: serverTimestamp(),
     };
@@ -333,7 +335,10 @@ export const getRecentTransactionsForBusiness = async (businessId: string, trans
             ...data,
             timestamp,
             customerName,
-            pointsAdded: data.pointsAdded || 0
+            pointsAdded: data.pointsAdded || 0,
+            visitsAdded: data.visitsAdded || 0,
+            pointsSpent: data.pointsSpent || 0,
+            visitsSpent: data.visitsSpent || 0,
         } as EnrichedTransaction);
     });
 

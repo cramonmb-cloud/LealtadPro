@@ -2,11 +2,12 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar } from "lucide-react";
+import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, Suspense, lazy } from "react";
 import { getRecentTransactionsForBusiness, type EnrichedTransaction } from "@/services/customerService";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 
 // Lazy load components for the modal
 const RegistrarPuntosView = lazy(() => import('@/components/business/registrar-puntos-view'));
@@ -21,6 +22,48 @@ type ModalContent = {
   description: string,
   id: string,
 };
+
+const renderActivityTitle = (tx: EnrichedTransaction) => {
+    switch (tx.type) {
+        case 'points':
+            return `ha acumulado ${tx.pointsAdded} puntos.`;
+        case 'visit':
+            return `ha registrado ${tx.visitsAdded} visita(s).`;
+        case 'redemption':
+            return `ha canjeado: ${tx.rewardName || 'una recompensa'}.`;
+        default:
+            return 'ha realizado una actividad.';
+    }
+}
+
+const renderActivityDetails = (tx: EnrichedTransaction) => {
+    switch (tx.type) {
+        case 'points':
+            return (
+                <Badge variant="default" className="bg-green-100 text-green-800 hover:bg-green-200">
+                    <Star className="h-3 w-3 mr-1 text-yellow-500" />
+                    +{tx.pointsAdded?.toLocaleString() || 0}
+                </Badge>
+            );
+        case 'visit':
+             return (
+                <Badge variant="secondary">
+                    <Footprints className="h-3 w-3 mr-1" />
+                    +{tx.visitsAdded?.toLocaleString() || 0}
+                </Badge>
+            );
+        case 'redemption':
+             return (
+                <Badge variant="destructive" className="bg-red-100 text-red-800 hover:bg-red-200">
+                    <Gift className="h-3 w-3 mr-1" />
+                    -{(tx.pointsSpent || tx.visitsSpent)?.toLocaleString() || 0}
+                </Badge>
+            );
+        default:
+            return null;
+    }
+}
+
 
 export default function BusinessDashboard() {
   const [recentActivity, setRecentActivity] = useState<EnrichedTransaction[]>([]);
@@ -203,7 +246,7 @@ export default function BusinessDashboard() {
                               </div>
                               <div>
                                 <p>
-                                  <span className="font-semibold">{tx.customerName}</span> ha registrado una visita.
+                                  <span className="font-semibold">{tx.customerName}</span> {renderActivityTitle(tx)}
                                 </p>
                                 <p className="text-sm text-muted-foreground flex items-center gap-1.5">
                                   <Calendar className="h-3 w-3" />
@@ -211,9 +254,8 @@ export default function BusinessDashboard() {
                                 </p>
                               </div>
                           </div>
-                          <div className="text-right text-green-600 font-bold flex items-center gap-1">
-                            <Star className="h-4 w-4 text-yellow-500" />
-                            +{tx.pointsAdded.toLocaleString()}
+                          <div className="text-right">
+                            {renderActivityDetails(tx)}
                           </div>
                         </div>
                       ))}
