@@ -8,7 +8,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
  * @param file The file to upload.
  * @returns The public download URL of the uploaded image.
  */
-export const uploadProfilePicture = async (customerId: string, file: File): Promise<string> => {
+export const uploadProfilePicture = async (customerId: string, file: File | Blob): Promise<string> => {
     if (!customerId) throw new Error("Customer ID is required to upload a profile picture.");
     if (!file) throw new Error("File is required for upload.");
 
@@ -20,6 +20,26 @@ export const uploadProfilePicture = async (customerId: string, file: File): Prom
     console.log('Uploaded a blob or file!', snapshot);
 
     // Get the download URL
+    const downloadUrl = await getDownloadURL(snapshot.ref);
+
+    return downloadUrl;
+};
+
+/**
+ * Uploads a business logo to Firebase Storage.
+ * @param businessId The ID of the business.
+ * @param file The file (Blob) to upload.
+ * @returns The public download URL of the uploaded image.
+ */
+export const uploadBusinessLogo = async (businessId: string, file: File | Blob): Promise<string> => {
+    if (!businessId) throw new Error("Business ID is required to upload a logo.");
+    if (!file) throw new Error("File is required for upload.");
+
+    // Create a storage reference
+    const storageRef = ref(storage, `business_logos/${businessId}`);
+
+    const snapshot = await uploadBytes(storageRef, file);
+    
     const downloadUrl = await getDownloadURL(snapshot.ref);
 
     return downloadUrl;
