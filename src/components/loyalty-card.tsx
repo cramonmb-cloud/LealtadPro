@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import { uploadProfilePicture } from "@/services/storageService";
 import { updateCustomerAvatar, updateCustomerInSession } from "@/services/customerService";
 import { useToast } from "@/hooks/use-toast";
+import imageCompression from 'browser-image-compression';
+
 
 interface LoyaltyCardProps {
   customerSession: CustomerSession;
@@ -40,12 +42,26 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
     if (file) {
       setIsUploading(true);
       try {
-        const downloadUrl = await uploadProfilePicture(id, file);
+        
+        const options = {
+          maxSizeMB: 1,
+          maxWidthOrHeight: 1024,
+          useWebWorker: true,
+        };
+
+        console.log(`originalFile size ${file.size / 1024 / 1024} MB`);
+        const compressedFile = await imageCompression(file, options);
+        console.log(`compressedFile size ${compressedFile.size / 1024 / 1024} MB`);
+
+        const downloadUrl = await uploadProfilePicture(id, compressedFile);
         const updatedCustomer = await updateCustomerAvatar(id, downloadUrl);
         const updatedSession = { ...customerSession, ...updatedCustomer };
+        
         onSessionUpdate(updatedSession);
         updateCustomerInSession(updatedSession);
+        
         toast({ title: "Foto de perfil actualizada", description: "Tu nueva foto ya está visible." });
+
       } catch (error) {
         console.error("Error uploading profile picture:", error);
         toast({ variant: "destructive", title: "Error", description: "No se pudo subir tu foto de perfil." });
