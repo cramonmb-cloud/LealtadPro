@@ -25,7 +25,6 @@ export default function DashboardPage() {
   const [session, setSession] = useState<CustomerSession | null>(null);
   const [business, setBusiness] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
-  const [hasMultipleProfiles, setHasMultipleProfiles] = useState(false);
   const router = useRouter();
   const { setTheme } = useTheme();
 
@@ -65,13 +64,6 @@ export default function DashboardPage() {
           }
         }
         
-        // Check for multiple profiles
-        const profiles = await findCustomersByPhone(freshCustomer.phone);
-        if (profiles.length > 1) {
-          setHasMultipleProfiles(true);
-        }
-
-
       } catch (error) {
         console.error("Failed to fetch fresh customer data.", error);
         // Fallback to existing session data on error
@@ -117,18 +109,6 @@ export default function DashboardPage() {
           </div>
         </div>
       </main>
-
-      {hasMultipleProfiles && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 flex justify-center z-10">
-          <Button asChild size="lg" className="shadow-2xl animate-in slide-in-from-bottom-5 duration-500">
-            <Link href="/cliente/seleccionar-negocio">
-              <RefreshCw className="mr-2 h-5 w-5" />
-              Seleccionar Otro Negocio
-            </Link>
-          </Button>
-        </div>
-      )}
-
       <Footer />
     </div>
   );
