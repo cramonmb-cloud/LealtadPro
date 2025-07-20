@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { TransactionHistory } from '@/components/transaction-history';
 import { Separator } from '@/components/ui/separator';
 import { getClient } from '@/services/clientService';
+import { VisitasRecompensaCard } from '@/components/cliente/visitas-recompensa-card';
 
 export type CustomerSession = Customer & { card: LoyaltyCardType };
 
@@ -93,8 +94,13 @@ export default function DashboardPage() {
       <Header businessName={businessName} logoUrl={businessLogo} />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
-          <div className="lg:col-span-1 flex justify-center lg:sticky lg:top-8">
+          <div className="lg:col-span-1 flex flex-col items-center gap-8 lg:sticky lg:top-8">
             <LoyaltyCard customerSession={session} businessLogoUrl={businessLogo} onSessionUpdate={handleSessionUpdate} />
+             <VisitasRecompensaCard
+                totalVisits={session.visits}
+                targetVisits={10}
+                businessName={businessName}
+              />
           </div>
           <div className="lg:col-span-2 space-y-12">
             <Rewards customerSession={session} onSessionUpdate={handleSessionUpdate} />
