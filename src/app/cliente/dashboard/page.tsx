@@ -102,7 +102,6 @@ export default function DashboardPage() {
           </div>
           <div className="lg:col-span-2 space-y-12">
             <Rewards customerSession={session} onSessionUpdate={handleSessionUpdate} />
-            <Separator />
             <TransactionHistory customerId={session.id} />
           </div>
         </div>
