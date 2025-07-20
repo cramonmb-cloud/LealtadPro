@@ -2,6 +2,12 @@
 import { db } from '@/lib/firebase';
 import { collection, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, query, where, limit } from "firebase/firestore";
 
+export interface VisitCardSettings {
+  title: string;
+  description: string;
+  targetVisits: number;
+}
+
 // Define the Client type based on your data structure
 export interface Client {
   id: string;
@@ -15,6 +21,7 @@ export interface Client {
   logoUrl?: string; // Add logo URL for the business
   // Password is required for creation and authentication
   password?: string;
+  visitCardSettings?: VisitCardSettings;
 }
 
 const clientsCollectionRef = collection(db, "clients");
@@ -50,7 +57,12 @@ export const addClient = async (clientData: Omit<Client, 'id'>) => {
     const dataToSave = {
         ...clientData,
         theme: clientData.theme || 'ocean',
-        logoUrl: clientData.logoUrl || ''
+        logoUrl: clientData.logoUrl || '',
+        visitCardSettings: clientData.visitCardSettings || {
+            title: 'TARJETA DE LEALTAD',
+            description: '¡Realiza 9 compras y la #10 será GRATIS!',
+            targetVisits: 10,
+        }
     };
     const docRef = await addDoc(clientsCollectionRef, dataToSave);
     return docRef.id;
@@ -71,6 +83,12 @@ export const updateClientTheme = async (id: string, theme: string) => {
     const clientDoc = doc(db, "clients", id);
     await updateDoc(clientDoc, { theme });
 };
+
+// Update only the visit card settings
+export const updateVisitCardSettings = async (id: string, visitCardSettings: VisitCardSettings) => {
+    const clientDoc = doc(db, "clients", id);
+    await updateDoc(clientDoc, { visitCardSettings });
+}
 
 
 // Update client status

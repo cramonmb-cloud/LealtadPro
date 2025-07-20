@@ -17,7 +17,6 @@ export type RewardMechanic = 'points' | 'visits';
 export type RewardIcon = 'Gift' | 'Coffee' | 'Utensils' | 'Percent';
 
 export interface Reward {
-  id: string;
   businessId: string;
   name: string;
   description: string;
@@ -26,10 +25,12 @@ export interface Reward {
   icon: RewardIcon;
 }
 
+export type RewardWithId = Reward & { id: string };
+
 const rewardsCollectionRef = collection(db, 'rewards');
 
 // Get all rewards for a specific business
-export const getRewardsByBusiness = async (businessId: string): Promise<Reward[]> => {
+export const getRewardsByBusiness = async (businessId: string): Promise<RewardWithId[]> => {
   const q = query(rewardsCollectionRef, where('businessId', '==', businessId));
   const querySnapshot = await getDocs(q);
   // Correctly map the document data to the Reward interface
@@ -43,32 +44,32 @@ export const getRewardsByBusiness = async (businessId: string): Promise<Reward[]
       mechanic: data.mechanic,
       value: data.value,
       icon: data.icon,
-    } as Reward;
+    } as RewardWithId;
   });
 };
 
 // Get a single reward by ID
-export const getReward = async (id: string): Promise<Reward | null> => {
+export const getReward = async (id: string): Promise<RewardWithId | null> => {
   const docRef = doc(db, 'rewards', id);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {
-    return { id: docSnap.id, ...docSnap.data() } as Reward;
+    return { id: docSnap.id, ...docSnap.data() } as RewardWithId;
   }
   return null;
 };
 
 // Add a new reward
-export const addReward = async (rewardData: Omit<Reward, 'id'>): Promise<Reward> => {
+export const addReward = async (rewardData: Reward): Promise<RewardWithId> => {
   const docRef = await addDoc(rewardsCollectionRef, rewardData);
   return { id: docRef.id, ...rewardData };
 };
 
 // Update a reward
-export const updateReward = async (id: string, updates: Partial<Omit<Reward, 'id' | 'businessId'>>): Promise<Reward> => {
+export const updateReward = async (id: string, updates: Partial<Omit<Reward, 'businessId'>>): Promise<RewardWithId> => {
   const rewardDoc = doc(db, 'rewards', id);
   await updateDoc(rewardDoc, updates);
   const updatedDoc = await getDoc(rewardDoc);
-  return { id: updatedDoc.id, ...(updatedDoc.data() as Omit<Reward, 'id'>) };
+  return { id: updatedDoc.id, ...(updatedDoc.data() as Reward) };
 };
 
 // Delete a reward

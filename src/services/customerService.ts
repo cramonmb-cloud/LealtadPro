@@ -3,7 +3,7 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment, orderBy, writeBatch } from "firebase/firestore";
 import { findCardByCode, assignCardToCustomer, getCardsByBusiness, getCardById, type LoyaltyCard } from './loyaltyCardService';
 import { getClient, type Client } from './clientService';
-import type { Reward } from './rewardService';
+import type { Reward, RewardWithId } from './rewardService';
 
 
 export interface Customer {
@@ -230,7 +230,7 @@ export const addVisitToCustomer = async (customerId: string, visitsToAdd: number
     return updatedCustomer;
 }
 
-export const redeemRewardForCustomer = async (customerId: string, reward: Reward): Promise<Customer> => {
+export const redeemRewardForCustomer = async (customerId: string, reward: RewardWithId): Promise<Customer> => {
     const customer = await getCustomer(customerId);
     if (!customer) throw new Error("Cliente no encontrado.");
 
