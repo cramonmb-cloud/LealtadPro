@@ -121,7 +121,7 @@ export default function DashboardPage() {
     <Dialog open={isBusinessInfoModalOpen} onOpenChange={setIsBusinessInfoModalOpen}>
         <DialogContent className="max-w-md">
             <DialogHeader className="items-center text-center">
-                <Avatar className="h-20 w-20 mb-4 border-2">
+                <Avatar className="h-32 w-32 mb-4 border-2">
                     <AvatarImage src={business.logoUrl} alt={business.businessName} />
                     <AvatarFallback>{business.businessName.charAt(0)}</AvatarFallback>
                 </Avatar>
