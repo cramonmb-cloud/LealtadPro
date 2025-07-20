@@ -119,7 +119,6 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
             <CardTitle className="text-2xl font-headline text-foreground">{fullName}</CardTitle>
             <div className="space-y-1 mt-1">
                 <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Phone className="w-3 h-3"/>{phone}</p>
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Ticket className="w-3 h-3"/>{card.code}</p>
             </div>
           </div>
         </CardHeader>
@@ -147,6 +146,14 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
                 </div>
             </div>
         </div>
+
+        <div className="text-center">
+            <p className="text-sm text-muted-foreground font-body">Mi Código</p>
+            <div className="flex items-center justify-center gap-2">
+                <Ticket className="w-5 h-5 text-primary/80" />
+                <p className="text-2xl font-bold font-headline text-primary tracking-widest">{card.code}</p>
+            </div>
+        </div>
         
         <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="item-1">
@@ -166,7 +173,7 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
                         />
                     </div>
                     <p className="text-center mt-2 text-xs font-body text-muted-foreground">
-                        Muestra este código QR para acumular puntos y visitas. Tu código: <span className="font-mono">{card.code}</span>
+                        Muestra este código QR para acumular puntos y visitas.
                     </p>
                 </AccordionContent>
             </AccordionItem>
