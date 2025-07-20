@@ -7,13 +7,19 @@ import { Card, CardContent, CardHeader, CardFooter, CardDescription, CardTitle }
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { getLoyaltyTier } from '@/lib/loyalty';
-import { Star, Phone, Pencil, Footprints, Loader2 } from 'lucide-react';
+import { Star, Phone, Pencil, Footprints, Loader2, QrCode } from 'lucide-react';
 import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import { cn } from "@/lib/utils";
 import { uploadProfilePicture } from "@/services/storageService";
 import { updateCustomerAvatar, updateCustomerInSession } from "@/services/customerService";
 import { useToast } from "@/hooks/use-toast";
 import imageCompression from 'browser-image-compression';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 
 interface LoyaltyCardProps {
@@ -141,18 +147,30 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
             </div>
         </div>
         
-        <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner my-6 overflow-hidden">
-             <QRCode
-                value={card.code}
-                size={256}
-                style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-                viewBox={`0 0 256 256`}
-             />
-        </div>
+        <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="item-1">
+                <AccordionTrigger>
+                    <div className="flex items-center gap-2 text-primary font-semibold">
+                        <QrCode className="h-5 w-5"/>
+                        Mostrar mi QR
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                     <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner my-2 overflow-hidden">
+                        <QRCode
+                            value={card.code}
+                            size={256}
+                            style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+                            viewBox={`0 0 256 256`}
+                        />
+                    </div>
+                    <CardDescription className="text-center mt-2 text-xs font-body">
+                        Muestra este código QR para acumular puntos y visitas. Tu código: <span className="font-mono">{card.code}</span>
+                    </CardDescription>
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
 
-        <CardDescription className="text-center mt-2 text-xs font-body">
-            Muestra este código QR para acumular puntos y visitas. Tu código: <span className="font-mono">{card.code}</span>
-        </CardDescription>
       </CardContent>
     </Card>
   );
