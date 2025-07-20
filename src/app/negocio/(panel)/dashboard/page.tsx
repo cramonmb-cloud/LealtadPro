@@ -136,13 +136,13 @@ export default function BusinessDashboard() {
       component: RegistrarPuntosView,
     },
     {
-      id: 'clientes',
-      title: "Clientes",
-      description: "Ver historial y miembros.",
-      icon: Users,
-      component: ClientesView,
+      id: 'tarjeta-lealtad',
+      title: "Tarjeta de Lealtad",
+      description: "Configura la tarjeta de visitas.",
+      icon: Ticket,
+      component: TarjetaLealtadView,
     },
-     {
+    {
       id: 'recompensas',
       title: "Recompensas",
       description: "Crea y gestiona premios.",
@@ -150,18 +150,18 @@ export default function BusinessDashboard() {
       component: RecompensasPage,
     },
     {
+      id: 'clientes',
+      title: "Clientes",
+      description: "Ver historial y miembros.",
+      icon: Users,
+      component: ClientesView,
+    },
+    {
       id: 'tarjetas',
       title: "Generar",
       description: "Crea y exporta códigos QR.",
       icon: CreditCard,
       component: TarjetasView,
-    },
-    {
-      id: 'tarjeta-lealtad',
-      title: "Tarjeta de Lealtad",
-      description: "Configura la tarjeta de visitas.",
-      icon: Ticket,
-      component: TarjetaLealtadView,
     },
     {
       id: 'ajustes',
