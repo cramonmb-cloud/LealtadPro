@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, Timestamp, limit, doc, updateDoc, writeBatch, deleteDoc, getDoc } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, Timestamp, limit, doc, updateDoc, writeBatch, deleteDoc, getDoc, orderBy } from "firebase/firestore";
 
 export interface LoyaltyCard {
   id: string;
@@ -36,6 +36,27 @@ export const getCardsByBusiness = async (businessId: string): Promise<LoyaltyCar
     // Sort in-memory to avoid needing a composite index
     return cards.sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime());
 };
+
+// Get all unassigned cards for a specific business
+export const getUnassignedCardsByBusiness = async (businessId: string): Promise<LoyaltyCard[]> => {
+    const q = query(
+        loyaltyCardsCollectionRef, 
+        where("businessId", "==", businessId),
+        where("status", "==", "Unassigned"),
+        orderBy("generatedAt", "desc")
+    );
+    const querySnapshot = await getDocs(q);
+
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            generatedAt: data.generatedAt.toDate(),
+        } as LoyaltyCard;
+    });
+};
+
 
 // Find a card by its unique code
 export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> => {
@@ -84,6 +105,16 @@ export const assignCardToCustomer = async (cardId: string, customerId: string) =
         customerId: customerId
     });
 };
+
+// Unassign a card from a customer
+export const unassignCard = async (cardId: string) => {
+    const cardRef = doc(db, "loyaltyCards", cardId);
+    await updateDoc(cardRef, {
+        status: 'Unassigned',
+        customerId: '' // Remove customerId reference
+    });
+};
+
 
 // Add a single new card
 export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
@@ -134,3 +165,5 @@ export const deleteCard = async (id: string) => {
     const cardDoc = doc(db, "loyaltyCards", id);
     await deleteDoc(cardDoc);
 };
+
+    

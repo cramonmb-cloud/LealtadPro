@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Eye, Calendar, Star, Search, User, Footprints, Gift } from "lucide-react";
+import { Loader2, Eye, Calendar, Star, Search, User, Footprints, Gift, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -12,6 +12,10 @@ import { useToast } from "@/hooks/use-toast";
 import type { Customer, PointTransaction } from "@/services/customerService";
 import { getAssignedCustomersByBusiness, getPointTransactionsForCustomer } from "@/services/customerService";
 import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { MoreHorizontal } from "lucide-react";
+import EditarClienteForm from "./editar-cliente-form";
+
 
 const renderMovementDetails = (tx: PointTransaction) => {
     switch (tx.type) {
@@ -64,29 +68,16 @@ export default function ClientesView() {
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [history, setHistory] = useState<PointTransaction[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  useEffect(() => {
-    const session = localStorage.getItem('business-session');
-    if (session) {
-      const client = JSON.parse(session);
-      setBusinessId(client.id);
-    } else {
-      setLoading(false);
-      toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo identificar el negocio." });
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    if (!businessId) return;
-
-    const fetchCustomers = async () => {
+  const fetchCustomers = async (id: string) => {
       setLoading(true);
       try {
-        const fetchedCustomers = await getAssignedCustomersByBusiness(businessId);
+        const fetchedCustomers = await getAssignedCustomersByBusiness(id);
         setCustomers(fetchedCustomers);
       } catch (error) {
         console.error("Error fetching customers:", error);
@@ -96,8 +87,17 @@ export default function ClientesView() {
       }
     };
 
-    fetchCustomers();
-  }, [businessId, toast]);
+  useEffect(() => {
+    const session = localStorage.getItem('business-session');
+    if (session) {
+      const client = JSON.parse(session);
+      setBusinessId(client.id);
+      fetchCustomers(client.id);
+    } else {
+      setLoading(false);
+      toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo identificar el negocio." });
+    }
+  }, [toast]);
 
   const filteredCustomers = useMemo(() => {
     if (!searchTerm) {
@@ -112,7 +112,7 @@ export default function ClientesView() {
 
   const handleViewHistory = async (customer: Customer) => {
     setSelectedCustomer(customer);
-    setIsModalOpen(true);
+    setIsHistoryModalOpen(true);
     setLoadingHistory(true);
     try {
       const customerHistory = await getPointTransactionsForCustomer(customer.id);
@@ -124,6 +124,19 @@ export default function ClientesView() {
       setLoadingHistory(false);
     }
   };
+
+  const handleEditCustomer = (customer: Customer) => {
+      setSelectedCustomer(customer);
+      setIsEditModalOpen(true);
+  }
+
+  const handleUpdateSuccess = () => {
+    setIsEditModalOpen(false);
+    if(businessId) {
+        fetchCustomers(businessId);
+    }
+  }
+
 
   return (
     <div className="space-y-8">
@@ -190,10 +203,21 @@ export default function ClientesView() {
                     <TableCell className="font-medium">{customer.visits.toLocaleString()}</TableCell>
                     <TableCell>{customer.phone}</TableCell>
                     <TableCell className="text-right">
-                       <Button variant="outline" size="sm" onClick={() => handleViewHistory(customer)}>
-                          <Eye className="mr-2 h-4 w-4" />
-                          Ver Historial
-                       </Button>
+                       <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleViewHistory(customer)}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver Historial
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleEditCustomer(customer)}>
+                                <Edit className="mr-2 h-4 w-4" /> Editar Cliente
+                              </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -203,7 +227,7 @@ export default function ClientesView() {
         </CardContent>
       </Card>
 
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+      <Dialog open={isHistoryModalOpen} onOpenChange={setIsHistoryModalOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Historial de {selectedCustomer?.fullName}</DialogTitle>
@@ -252,6 +276,26 @@ export default function ClientesView() {
           </div>
         </DialogContent>
       </Dialog>
+      
+       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Cliente: {selectedCustomer?.fullName}</DialogTitle>
+            <DialogDescription>
+              Modifica los datos del cliente o reemplaza su tarjeta de lealtad.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedCustomer && businessId && (
+            <EditarClienteForm 
+                customer={selectedCustomer}
+                businessId={businessId}
+                onSuccess={handleUpdateSuccess}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+    

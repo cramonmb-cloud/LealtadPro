@@ -1,7 +1,7 @@
 
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment, orderBy, writeBatch } from "firebase/firestore";
-import { findCardByCode, assignCardToCustomer, getCardsByBusiness, getCardById, type LoyaltyCard } from './loyaltyCardService';
+import { findCardByCode, assignCardToCustomer, getCardsByBusiness, getCardById, type LoyaltyCard, unassignCard } from './loyaltyCardService';
 import { getClient, type Client } from './clientService';
 import type { Reward, RewardWithId } from './rewardService';
 
@@ -163,6 +163,40 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
         cardId: card.id,
     };
 };
+
+// Update a customer's details and optionally their loyalty card
+export const updateCustomerDetailsAndCard = async (
+    customerId: string,
+    currentCardId: string,
+    updates: { fullName: string; phone: string },
+    newCardId?: string
+) => {
+    const batch = writeBatch(db);
+    const customerRef = doc(db, 'customers', customerId);
+
+    // Update basic details
+    batch.update(customerRef, {
+        fullName: updates.fullName,
+        phone: updates.phone,
+    });
+    
+    // If a new card is selected, handle the swap
+    if (newCardId && newCardId !== currentCardId) {
+        // 1. Assign new card to customer
+        const newCardRef = doc(db, 'loyaltyCards', newCardId);
+        batch.update(newCardRef, { status: 'Assigned', customerId: customerId });
+        
+        // 2. Unassign old card
+        const oldCardRef = doc(db, 'loyaltyCards', currentCardId);
+        batch.update(oldCardRef, { status: 'Unassigned', customerId: '' });
+
+        // 3. Update customer's loyaltyCardId reference
+        batch.update(customerRef, { loyaltyCardId: newCardId });
+    }
+
+    await batch.commit();
+};
+
 
 // Update a customer's avatar URL
 export const updateCustomerAvatar = async (customerId: string, avatarUrl: string): Promise<Customer> => {
@@ -498,3 +532,5 @@ export const getBusinessMetrics = async (businessId: string): Promise<BusinessMe
         visitsLast24h,
     };
 };
+
+    
