@@ -78,7 +78,7 @@ export default function BusinessPanelLayout({
     { href: "/negocio/clientes", tooltip: "Clientes", icon: Users, label: "Clientes" },
     { href: "/negocio/recompensas", tooltip: "Recompensas", icon: Award, label: "Recompensas" },
     { href: "/negocio/tarjeta-lealtad", tooltip: "Tarjeta de Lealtad", icon: Ticket, label: "Tarjeta de Lealtad" },
-    { href: "/negocio/tarjetas", tooltip: "Tarjetas Fidelidad", icon: CreditCard, label: "Tarjetas Fidelidad" },
+    { href: "/negocio/tarjetas", tooltip: "Generar Tarjetas", icon: CreditCard, label: "Generar" },
     { href: "/negocio/ajustes", tooltip: "Ajustes", icon: Settings, label: "Ajustes" },
   ];
 
