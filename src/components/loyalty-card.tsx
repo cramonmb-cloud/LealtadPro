@@ -116,7 +116,13 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
             />
           </div>
           <div>
-            <CardTitle className="text-2xl font-headline text-foreground">{fullName}</CardTitle>
+            <div className="flex items-center gap-2">
+                <CardTitle className="text-2xl font-headline text-foreground">{fullName}</CardTitle>
+                 <Badge variant="secondary" className="font-bold border-transparent text-base">
+                    <Star className="w-3.5 h-3.5 mr-1.5 text-primary" />
+                    {currentTier.name}
+                </Badge>
+            </div>
             <div className="space-y-1 mt-1">
                 <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Phone className="w-3 h-3"/>{phone}</p>
             </div>
@@ -124,34 +130,27 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
         </CardHeader>
       </div>
       <CardContent className="p-6 pt-4 space-y-4">
-        <div className="flex justify-between items-center">
-            <div className='text-left'>
-                 <p className="text-sm text-muted-foreground font-body">Nivel Actual</p>
-                 <Badge variant="secondary" className="font-bold border-transparent text-base mt-1">
-                    <Star className="w-3.5 h-3.5 mr-1.5 text-primary" />
-                    {currentTier.name}
-                </Badge>
+        <div className="grid grid-cols-3 gap-2 text-center">
+            <div>
+                 <p className="text-sm text-muted-foreground font-body">Mi Código</p>
+                 <p className="text-xl font-bold font-headline text-primary tracking-widest flex items-center justify-center gap-1">
+                    <Ticket className="w-5 h-5 text-primary/80" />
+                    {card.code}
+                </p>
             </div>
-             <div className='text-right'>
-                <p className="text-sm text-muted-foreground font-body">Balance</p>
-                <div className="flex items-center justify-end gap-4 mt-1">
-                    <div className="flex items-center gap-1.5">
-                       <Star className="w-5 h-5 text-yellow-500" />
-                       <p className="text-2xl font-bold font-headline text-primary tracking-tighter">{points.toLocaleString()}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                       <Footprints className="w-5 h-5 text-primary/80" />
-                       <p className="text-2xl font-bold font-headline text-primary tracking-tighter">{visits.toLocaleString()}</p>
-                    </div>
-                </div>
+            <div>
+                <p className="text-sm text-muted-foreground font-body">Puntos</p>
+                <p className="text-xl font-bold font-headline text-primary tracking-tighter flex items-center justify-center gap-1">
+                    <Star className="w-5 h-5 text-yellow-500" />
+                    {points.toLocaleString()}
+                </p>
             </div>
-        </div>
-
-        <div className="text-center">
-            <p className="text-sm text-muted-foreground font-body">Mi Código</p>
-            <div className="flex items-center justify-center gap-2">
-                <Ticket className="w-5 h-5 text-primary/80" />
-                <p className="text-2xl font-bold font-headline text-primary tracking-widest">{card.code}</p>
+             <div>
+                <p className="text-sm text-muted-foreground font-body">Visitas</p>
+                <p className="text-xl font-bold font-headline text-primary tracking-tighter flex items-center justify-center gap-1">
+                    <Footprints className="w-5 h-5 text-primary/80" />
+                    {visits.toLocaleString()}
+                </p>
             </div>
         </div>
         
