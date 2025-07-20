@@ -3,7 +3,7 @@
 
 import { useState, useRef } from "react";
 import QRCode from "react-qr-code";
-import { Card, CardContent, CardHeader, CardFooter, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { getLoyaltyTier } from '@/lib/loyalty';
@@ -55,9 +55,7 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
           useWebWorker: true,
         };
 
-        console.log(`originalFile size ${file.size / 1024 / 1024} MB`);
         const compressedFile = await imageCompression(file, options);
-        console.log(`compressedFile size ${compressedFile.size / 1024 / 1024} MB`);
 
         const downloadUrl = await uploadProfilePicture(id, compressedFile);
         const updatedCustomer = await updateCustomerAvatar(id, downloadUrl);
@@ -123,8 +121,8 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
           </div>
         </CardHeader>
       </div>
-      <CardContent className="p-6 pt-4">
-        <div className="flex justify-between items-center my-4">
+      <CardContent className="p-6 pt-4 space-y-4">
+        <div className="flex justify-between items-center">
             <div className='text-left'>
                  <p className="text-sm text-muted-foreground font-body">Nivel Actual</p>
                  <Badge variant="secondary" className="font-bold border-transparent text-base mt-1">
@@ -156,7 +154,7 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
                     </div>
                 </AccordionTrigger>
                 <AccordionContent>
-                     <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner my-2 overflow-hidden">
+                     <div className="flex justify-center items-center p-4 bg-white rounded-xl shadow-inner mt-2 overflow-hidden">
                         <QRCode
                             value={card.code}
                             size={256}
@@ -164,9 +162,9 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
                             viewBox={`0 0 256 256`}
                         />
                     </div>
-                    <CardDescription className="text-center mt-2 text-xs font-body">
+                    <p className="text-center mt-2 text-xs font-body text-muted-foreground">
                         Muestra este código QR para acumular puntos y visitas. Tu código: <span className="font-mono">{card.code}</span>
-                    </CardDescription>
+                    </p>
                 </AccordionContent>
             </AccordionItem>
         </Accordion>
