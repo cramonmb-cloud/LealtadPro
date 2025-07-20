@@ -112,14 +112,15 @@ export function VisitasRecompensaCard({
                     key={index} 
                     className={cn(
                         "flex items-center justify-center aspect-square rounded-full border-2 border-dashed",
-                        item <= totalVisits ? "border-primary bg-primary/10" : "border-muted-foreground/30",
-                        index === rewardItemIndex && "bg-yellow-400 border-yellow-500",
-                        canRedeem && index === rewardItemIndex && "animate-pulse cursor-pointer"
+                        item <= totalVisits && "border-primary bg-primary/10",
+                        index !== rewardItemIndex && item > totalVisits && "border-muted-foreground/30",
+                        index === rewardItemIndex && canRedeem && "bg-yellow-400 border-yellow-500 animate-pulse cursor-pointer",
+                        index === rewardItemIndex && !canRedeem && "bg-muted border-muted-foreground/30"
                     )}
                     onClick={index === rewardItemIndex ? handleRedeemClick : undefined}
                 >
                     {index === rewardItemIndex ? (
-                        <Star className={cn("h-6 w-6 transition-all duration-500", item <= totalVisits ? "text-white fill-white" : "text-yellow-600")} />
+                        <Star className={cn("h-6 w-6 transition-all duration-500", canRedeem ? "text-white fill-white" : "text-muted-foreground")} />
                     ) : (
                         <WaterDropIcon filled={item <= totalVisits} />
                     )}
