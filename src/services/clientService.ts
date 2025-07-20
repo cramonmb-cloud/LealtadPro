@@ -5,6 +5,7 @@ import { collection, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, query, 
 export type StampIcon = 'water-drop' | 'coffee' | 'heart' | 'logo';
 
 export interface VisitCardSettings {
+  enabled: boolean;
   title: string;
   description: string;
   targetVisits: number;
@@ -65,10 +66,11 @@ export const addClient = async (clientData: Omit<Client, 'id'>) => {
         theme: clientData.theme || 'ocean',
         logoUrl: clientData.logoUrl || '',
         visitCardSettings: clientData.visitCardSettings || {
+            enabled: true,
             title: 'TARJETA DE LEALTAD',
             description: '¡Realiza 9 compras y la #10 será GRATIS!',
             targetVisits: 10,
-            stampIcon: 'water-drop',
+            stampIcon: 'logo',
             redemptionTitle: '¡Felicidades!',
             redemptionDescription: 'Completaste tu tarjeta de lealtad.',
             redemptionInstructions: 'Muestra esta pantalla en el mostrador para validar tu premio.'

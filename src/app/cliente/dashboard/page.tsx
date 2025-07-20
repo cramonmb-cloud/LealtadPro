@@ -89,6 +89,8 @@ export default function DashboardPage() {
       </div>
     );
   }
+  
+  const isVisitCardEnabled = business.visitCardSettings?.enabled === true;
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -97,11 +99,13 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-1 flex flex-col items-center gap-8 lg:sticky lg:top-8">
             <LoyaltyCard customerSession={session} businessLogoUrl={business.logoUrl} onSessionUpdate={handleSessionUpdate} />
-             <VisitasRecompensaCard
-                customerSession={session}
-                business={business}
-                onSessionUpdate={handleSessionUpdate}
-              />
+             {isVisitCardEnabled && (
+                <VisitasRecompensaCard
+                    customerSession={session}
+                    business={business}
+                    onSessionUpdate={handleSessionUpdate}
+                />
+             )}
           </div>
           <div className="lg:col-span-2 space-y-12">
             <Rewards customerSession={session} onSessionUpdate={handleSessionUpdate} />
