@@ -18,6 +18,7 @@ import { VisitasRecompensaCard } from '@/components/cliente/visitas-recompensa-c
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export type CustomerSession = Customer & { card: LoyaltyCardType };
 
@@ -127,7 +128,7 @@ export default function DashboardPage() {
                 <DialogTitle className="text-2xl font-bold font-headline">{business.businessName}</DialogTitle>
                 <DialogDescription>Información de Contacto</DialogDescription>
             </DialogHeader>
-            <div className="py-4 space-y-4">
+            <div className="py-4 space-y-6">
                 <div className="flex items-start gap-4">
                     <Home className="h-5 w-5 mt-1 text-primary"/>
                     <div>
@@ -139,7 +140,10 @@ export default function DashboardPage() {
                     <Phone className="h-5 w-5 mt-1 text-primary"/>
                     <div>
                         <p className="font-semibold">Teléfono</p>
-                        <a href={`tel:${business.phone}`} className="text-muted-foreground hover:text-primary hover:underline">
+                        <a href={`tel:${business.phone}`} className={cn(
+                            "text-xl font-bold font-headline text-primary tracking-widest hover:underline",
+                            "transition-colors hover:text-primary/80"
+                        )}>
                             {business.phone}
                         </a>
                     </div>
