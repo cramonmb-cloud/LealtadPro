@@ -174,11 +174,6 @@ export default function TarjetasView() {
 
   return (
     <div className="space-y-8">
-        <div>
-            <h2 className="text-2xl font-bold">Tarjetas de Fidelidad</h2>
-            <p className="text-muted-foreground">Genera y gestiona las tarjetas para tus clientes.</p>
-        </div>
-
         <Card>
             <CardHeader>
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -352,5 +347,3 @@ export default function TarjetasView() {
     </div>
   );
 }
-
-    
