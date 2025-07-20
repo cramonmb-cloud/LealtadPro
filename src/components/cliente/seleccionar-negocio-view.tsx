@@ -23,10 +23,13 @@ export default function SeleccionarNegocioView() {
     const [profiles, setProfiles] = useState<ProfileWithLogo[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+    const [phone, setPhone] = useState<string | null>(null);
 
     useEffect(() => {
-        const phone = searchParams.get('phone');
-        if (!phone) {
+        const phoneParam = searchParams.get('phone');
+        setPhone(phoneParam);
+
+        if (!phoneParam) {
             toast({ variant: 'destructive', title: 'Error', description: 'No se proporcionó un número de teléfono.' });
             router.push('/');
             return;
@@ -35,7 +38,7 @@ export default function SeleccionarNegocioView() {
         const fetchProfiles = async () => {
             setLoading(true);
             try {
-                const foundProfiles = await findCustomersByPhone(phone);
+                const foundProfiles = await findCustomersByPhone(phoneParam);
                 
                 if (foundProfiles.length === 0) {
                      toast({ variant: 'destructive', title: 'Error', description: 'No se encontraron perfiles con ese número.' });
@@ -141,7 +144,7 @@ export default function SeleccionarNegocioView() {
                 </CardContent>
             </Card>
              <div className="absolute bottom-4 right-4">
-                <Link href="/">
+                <Link href={phone ? `/?phone=${phone}` : '/'}>
                 <Button variant="ghost" size="sm">
                     <LogOut className="mr-2 h-4 w-4" />
                     Volver

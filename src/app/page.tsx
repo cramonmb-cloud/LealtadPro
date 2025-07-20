@@ -1,14 +1,14 @@
 
 "use client"
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Award, Shield, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { findCardByCode, getCardById } from '@/services/loyaltyCardService';
+import { findCardByCode } from '@/services/loyaltyCardService';
 import { findCustomersByPhone, getCustomer } from '@/services/customerService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -17,9 +17,10 @@ export default function CustomerLogin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const handleLogin = async () => {
-    const value = loginValue.trim();
+  const handleLogin = async (valueToSearch?: string) => {
+    const value = valueToSearch || loginValue.trim();
     if (!value) {
       setError('Por favor, ingresa un código o celular.');
       return;
@@ -28,35 +29,28 @@ export default function CustomerLogin() {
     setError('');
 
     try {
-      // 1. Try to find customers by phone number first.
       const customers = await findCustomersByPhone(value);
 
       if (customers.length > 1) {
-        // Multiple profiles found, redirect to selection page
         await router.push(`/cliente/seleccionar-negocio?phone=${value}`);
         return;
 
       } else if (customers.length === 1) {
-        // Single customer found by phone, log them in.
         const { customer, card } = customers[0];
         const customerSession = { ...customer, card };
         localStorage.setItem('customer-session', JSON.stringify(customerSession));
         await router.push('/cliente/dashboard');
         return;
-
       }
 
-      // 2. If no customer found by phone, assume it's a card code.
       const card = await findCardByCode(value);
       
       if (card) {
         if (card.status === 'Unassigned') {
-          // First time login, redirect to registration
           await router.push(`/cliente/registro?code=${card.code}`);
         } else if (card.status === 'Assigned' && card.customerId) {
            const assignedCustomer = await getCustomer(card.customerId);
             if (assignedCustomer) {
-                // The theme will be fetched on the dashboard page directly
                 const customerSession = { ...assignedCustomer, card };
                 localStorage.setItem('customer-session', JSON.stringify(customerSession));
                 await router.push('/cliente/dashboard');
@@ -68,7 +62,6 @@ export default function CustomerLogin() {
            setError('El estado de esta tarjeta no es válido o no está asociada a un cliente.');
         }
       } else {
-        // Not a valid phone or card code
         setError('El código de tarjeta o celular no es válido.');
       }
     } catch (err) {
@@ -79,6 +72,16 @@ export default function CustomerLogin() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const phoneFromParams = searchParams.get('phone');
+    if (phoneFromParams) {
+      setLoginValue(phoneFromParams);
+      // Automatically trigger login if phone is in params
+      handleLogin(phoneFromParams);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 relative">
@@ -120,7 +123,7 @@ export default function CustomerLogin() {
           </div>
         </CardContent>
         <CardFooter>
-          <Button className="w-full" onClick={handleLogin} disabled={!loginValue || loading}>
+          <Button className="w-full" onClick={() => handleLogin()} disabled={!loginValue || loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Ingresar
           </Button>
