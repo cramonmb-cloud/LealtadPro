@@ -42,12 +42,11 @@ export const getUnassignedCardsByBusiness = async (businessId: string): Promise<
     const q = query(
         loyaltyCardsCollectionRef, 
         where("businessId", "==", businessId),
-        where("status", "==", "Unassigned"),
-        orderBy("generatedAt", "desc")
+        where("status", "==", "Unassigned")
     );
     const querySnapshot = await getDocs(q);
 
-    return querySnapshot.docs.map(doc => {
+    const cards = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -55,6 +54,9 @@ export const getUnassignedCardsByBusiness = async (businessId: string): Promise<
             generatedAt: data.generatedAt.toDate(),
         } as LoyaltyCard;
     });
+
+    // Sort in-memory to avoid needing a composite index
+    return cards.sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime());
 };
 
 
