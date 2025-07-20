@@ -11,6 +11,7 @@ export interface VisitCardSettings {
   stampIcon: StampIcon;
   redemptionTitle: string;
   redemptionDescription: string;
+  redemptionInstructions: string;
 }
 
 // Define the Client type based on your data structure
@@ -69,7 +70,8 @@ export const addClient = async (clientData: Omit<Client, 'id'>) => {
             targetVisits: 10,
             stampIcon: 'water-drop',
             redemptionTitle: '¡Felicidades!',
-            redemptionDescription: 'Completaste tu tarjeta de lealtad.'
+            redemptionDescription: 'Completaste tu tarjeta de lealtad.',
+            redemptionInstructions: 'Muestra esta pantalla en el mostrador para validar tu premio.'
         }
     };
     const docRef = await addDoc(clientsCollectionRef, dataToSave);

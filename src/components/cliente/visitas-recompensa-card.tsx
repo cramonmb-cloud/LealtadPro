@@ -65,6 +65,7 @@ export function VisitasRecompensaCard({
   const stampIcon = visitCardSettings?.stampIcon || 'water-drop';
   const redemptionTitle = visitCardSettings?.redemptionTitle || '¡Felicidades!';
   const redemptionDescription = visitCardSettings?.redemptionDescription || description;
+  const redemptionInstructions = visitCardSettings?.redemptionInstructions || 'Muestra esta pantalla en el mostrador para validar tu premio.';
 
   
   const items = Array.from({ length: targetVisits }, (_, i) => i + 1);
@@ -159,7 +160,7 @@ export function VisitasRecompensaCard({
           
           <div className="my-6">
             <p className="text-lg font-medium">
-              Muestra esta pantalla en el mostrador para validar tu premio.
+              {redemptionInstructions}
             </p>
           </div>
 

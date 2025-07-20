@@ -22,7 +22,8 @@ const defaultSettings: VisitCardSettings = {
   targetVisits: 10,
   stampIcon: 'water-drop',
   redemptionTitle: '¡Felicidades!',
-  redemptionDescription: 'Completaste tu tarjeta de lealtad.'
+  redemptionDescription: 'Completaste tu tarjeta de lealtad.',
+  redemptionInstructions: 'Muestra esta pantalla en el mostrador para validar tu premio.'
 };
 
 export default function TarjetaLealtadView() {
@@ -153,6 +154,10 @@ export default function TarjetaLealtadView() {
                 <div className="space-y-2">
                     <Label htmlFor="redemptionDescription">Descripción del Modal de Canje</Label>
                     <Textarea id="redemptionDescription" name="redemptionDescription" value={settings.redemptionDescription} onChange={handleInputChange} />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="redemptionInstructions">Instrucciones en el Modal de Canje</Label>
+                    <Textarea id="redemptionInstructions" name="redemptionInstructions" value={settings.redemptionInstructions} onChange={handleInputChange} />
                 </div>
               </div>
 
