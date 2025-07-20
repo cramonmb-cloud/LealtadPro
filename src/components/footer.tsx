@@ -3,11 +3,13 @@
 
 import { SocialLinks } from './social-links';
 import { useState, useEffect } from 'react';
-import type { FooterSettings } from '@/services/settingsService';
-import { getFooterSettings } from '@/services/settingsService';
+import type { GeneralSettings } from '@/services/settingsService';
+import { getGeneralSettings } from '@/services/settingsService';
 
 export function Footer() {
-  const [settings, setSettings] = useState<FooterSettings>({
+  const [settings, setSettings] = useState<GeneralSettings>({
+    appName: 'Fidelidad App',
+    appLogoUrl: '',
     copyright: `© ${new Date().getFullYear()} Fidelidad App. All rights reserved.`,
     facebookUrl: '#',
     twitterUrl: '#',
@@ -18,10 +20,11 @@ export function Footer() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const fetchedSettings = await getFooterSettings();
+        const fetchedSettings = await getGeneralSettings();
         // Use default values if fetched settings are empty
         setSettings({
-            copyright: fetchedSettings.copyright || `© ${new Date().getFullYear()} Fidelidad App. All rights reserved.`,
+            ...fetchedSettings,
+            copyright: fetchedSettings.copyright || `© ${new Date().getFullYear()} ${fetchedSettings.appName || 'Fidelidad App'}. All rights reserved.`,
             facebookUrl: fetchedSettings.facebookUrl || '#',
             twitterUrl: fetchedSettings.twitterUrl || '#',
             instagramUrl: fetchedSettings.instagramUrl || '#'

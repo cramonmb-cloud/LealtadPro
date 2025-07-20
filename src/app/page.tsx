@@ -11,6 +11,8 @@ import Link from 'next/link';
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { findCustomersByPhone, getCustomer } from '@/services/customerService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { getGeneralSettings } from '@/services/settingsService';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 export default function CustomerLogin() {
   const [loginValue, setLoginValue] = useState('');
@@ -18,6 +20,25 @@ export default function CustomerLogin() {
   const [error, setError] = useState('');
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  const [appName, setAppName] = useState('Fidelidad App');
+  const [appLogoUrl, setAppLogoUrl] = useState('');
+  const [settingsLoading, setSettingsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const settings = await getGeneralSettings();
+        setAppName(settings.appName || 'Fidelidad App');
+        setAppLogoUrl(settings.appLogoUrl || '');
+      } catch (error) {
+        console.error("Failed to fetch app settings for login page", error);
+      } finally {
+        setSettingsLoading(false);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   const handleLogin = async (valueToSearch?: string) => {
     const value = valueToSearch || loginValue.trim();
@@ -86,9 +107,14 @@ export default function CustomerLogin() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 relative">
       <div className="flex items-center gap-3 mb-8">
-        <Award className="h-10 w-10 text-primary" />
+         <Avatar className="h-10 w-10">
+            <AvatarImage src={appLogoUrl} alt="App Logo" />
+            <AvatarFallback>
+                <Award className="h-8 w-8 text-primary" />
+            </AvatarFallback>
+         </Avatar>
         <h1 className="text-4xl font-bold font-headline text-primary">
-          Fidelidad App
+          {appName}
         </h1>
       </div>
       <Card className="w-full max-w-sm shadow-2xl">

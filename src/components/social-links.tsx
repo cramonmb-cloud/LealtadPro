@@ -1,10 +1,10 @@
 
 import { Facebook, Twitter, Instagram } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { FooterSettings } from '@/services/settingsService';
+import type { GeneralSettings } from '@/services/settingsService';
 
 type SocialLinksProps = {
-  settings: Pick<FooterSettings, 'facebookUrl' | 'twitterUrl' | 'instagramUrl'>;
+  settings: Pick<GeneralSettings, 'facebookUrl' | 'twitterUrl' | 'instagramUrl'>;
 };
 
 export function SocialLinks({ settings }: SocialLinksProps) {

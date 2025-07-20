@@ -2,6 +2,24 @@
 import { storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
+
+/**
+ * Uploads the main application logo.
+ * @param file The file (Blob) to upload.
+ * @returns The public download URL of the uploaded image.
+ */
+export const uploadAppLogo = async (file: File | Blob): Promise<string> => {
+    if (!file) throw new Error("File is required for upload.");
+
+    // Use a fixed name for the app logo to ensure it's always overwritten.
+    const storageRef = ref(storage, 'app_assets/main_logo');
+
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadUrl = await getDownloadURL(snapshot.ref);
+    return downloadUrl;
+};
+
+
 /**
  * Uploads a profile picture for a customer to Firebase Storage.
  * @param customerId The ID of the customer.

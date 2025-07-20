@@ -6,6 +6,9 @@ import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, 
 import { Shield, Settings, Users, LayoutDashboard, LogOut, Building } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { getGeneralSettings } from '@/services/settingsService';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function AdminPanelLayout({
   children,
@@ -13,15 +16,35 @@ export default function AdminPanelLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [appName, setAppName] = useState('Fidelidad');
+  const [appLogoUrl, setAppLogoUrl] = useState('');
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const settings = await getGeneralSettings();
+        setAppName(settings.appName || 'Fidelidad');
+        setAppLogoUrl(settings.appLogoUrl || '');
+      } catch (error) {
+        console.error("Failed to fetch app settings for layout", error);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   return (
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-             <Shield className="h-8 w-8 text-primary" />
+             <Avatar className="h-8 w-8">
+                <AvatarImage src={appLogoUrl} alt="App Logo" />
+                <AvatarFallback>
+                    <Shield className="h-5 w-5 text-primary" />
+                </AvatarFallback>
+             </Avatar>
              <h1 className="text-2xl font-bold font-headline text-primary">
-                Fidelidad
+                {appName}
              </h1>
           </div>
         </SidebarHeader>

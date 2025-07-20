@@ -6,12 +6,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, UploadCloud, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
-import type { FooterSettings } from "@/services/settingsService";
-import { getFooterSettings, saveFooterSettings } from "@/services/settingsService";
+import { useEffect, useState, useRef } from "react";
+import type { GeneralSettings } from "@/services/settingsService";
+import { getGeneralSettings, saveGeneralSettings } from "@/services/settingsService";
 import { useToast } from "@/hooks/use-toast";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ImageCropper } from "@/components/admin/ImageCropper";
+import { uploadAppLogo } from "@/services/storageService";
+import imageCompression from "browser-image-compression";
 
 const themes = [
   { name: "light", label: "Claro", bg: "#F3F4F6", primary: "#8B5CF6" },
@@ -26,7 +30,9 @@ const themes = [
 export default function AjustesPage() {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
-  const [footerSettings, setFooterSettings] = useState<FooterSettings>({
+  const [settings, setSettings] = useState<GeneralSettings>({
+    appName: 'Fidelidad App',
+    appLogoUrl: '',
     copyright: '',
     facebookUrl: '',
     twitterUrl: '',
@@ -36,6 +42,10 @@ export default function AjustesPage() {
   const [saving, setSaving] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [croppedLogo, setCroppedLogo] = useState<Blob | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -44,14 +54,14 @@ export default function AjustesPage() {
     const fetchSettings = async () => {
       setLoading(true);
       try {
-        const settings = await getFooterSettings();
-        setFooterSettings(settings);
+        const fetchedSettings = await getGeneralSettings();
+        setSettings(fetchedSettings);
       } catch (error) {
         console.error("Error fetching settings: ", error);
         toast({
           variant: "destructive",
           title: "Error",
-          description: "No se pudieron cargar los ajustes del pie de página.",
+          description: "No se pudieron cargar los ajustes.",
         });
       } finally {
         setLoading(false);
@@ -62,23 +72,54 @@ export default function AjustesPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFooterSettings(prev => ({ ...prev, [name]: value }));
+    setSettings(prev => ({ ...prev, [name]: value }));
+  };
+  
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      const options = {
+          maxSizeMB: 1,
+          maxWidthOrHeight: 512,
+          useWebWorker: true,
+      };
+      const compressedFile = await imageCompression(file, options);
+      setImageToCrop(URL.createObjectURL(compressedFile));
+    }
+  };
+  
+  const onCropComplete = (croppedImageBlob: Blob) => {
+      setCroppedLogo(croppedImageBlob);
+      setSettings(prev => ({ ...prev, appLogoUrl: URL.createObjectURL(croppedImageBlob) }));
+      setImageToCrop(null);
   };
 
-  const handleSaveFooterSettings = async () => {
+
+  const handleSaveSettings = async () => {
     setSaving(true);
     try {
-      await saveFooterSettings(footerSettings);
+      let finalSettings = { ...settings };
+
+      if (croppedLogo) {
+        const newLogoUrl = await uploadAppLogo(croppedLogo);
+        finalSettings.appLogoUrl = newLogoUrl;
+      }
+
+      await saveGeneralSettings(finalSettings);
+      setSettings(finalSettings); // Update state with the final URL
+      
       toast({
         title: "Ajustes Guardados",
-        description: "El pie de página se ha actualizado correctamente.",
+        description: "Los ajustes de la aplicación se han actualizado correctamente.",
       });
+       // Force a reload to reflect name/logo changes in the layout
+      window.location.reload();
     } catch (error) {
       console.error("Error saving settings: ", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "No se pudieron guardar los ajustes del pie de página.",
+        description: "No se pudieron guardar los ajustes.",
       });
     } finally {
       setSaving(false);
@@ -90,13 +131,58 @@ export default function AjustesPage() {
   }
 
   return (
+    <>
     <main className="flex-grow p-4 md:p-8 space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold">Ajustes Generales</h2>
-        <p className="text-muted-foreground">
-          Personaliza la apariencia y el contenido de la plataforma.
-        </p>
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold">Ajustes Generales</h2>
+          <p className="text-muted-foreground">
+            Personaliza la apariencia y el contenido de la plataforma.
+          </p>
+        </div>
+        <Button onClick={handleSaveSettings} disabled={saving || loading}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Guardar Todos los Ajustes
+        </Button>
       </div>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Identidad de la Aplicación</CardTitle>
+          <CardDescription>
+            Configura el nombre y el logotipo que se mostrarán en toda la aplicación.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+            <div className="grid gap-2">
+                <Label htmlFor="appName">Nombre de la Aplicación</Label>
+                <Input id="appName" name="appName" value={settings.appName} onChange={handleInputChange} placeholder="Fidelidad App"/>
+            </div>
+             <div className="grid gap-2">
+                <Label>Logotipo Principal</Label>
+                <div className="flex items-center gap-4">
+                <Avatar className="h-16 w-16">
+                    <AvatarImage src={settings.appLogoUrl} alt="Logo"/>
+                    <AvatarFallback>
+                        <Shield/>
+                    </AvatarFallback>
+                </Avatar>
+                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={saving}>
+                    <UploadCloud className="mr-2" />
+                    Cambiar Logotipo
+                </Button>
+                <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={onFileChange} 
+                    className="hidden" 
+                    accept="image/*"
+                />
+                </div>
+            </div>
+        </CardContent>
+      </Card>
+
 
       <Card>
         <CardHeader>
@@ -149,32 +235,34 @@ export default function AjustesPage() {
             <>
               <div className="grid gap-2">
                 <Label htmlFor="copyright">Texto de Copyright</Label>
-                <Input id="copyright" name="copyright" value={footerSettings.copyright} onChange={handleInputChange} placeholder="© 2025 Fidelidad App. Todos los derechos reservados."/>
+                <Input id="copyright" name="copyright" value={settings.copyright} onChange={handleInputChange} placeholder="© 2025 Fidelidad App. Todos los derechos reservados."/>
               </div>
               <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="facebookUrl">URL de Facebook</Label>
-                  <Input id="facebookUrl" name="facebookUrl" value={footerSettings.facebookUrl} onChange={handleInputChange} placeholder="https://facebook.com/..."/>
+                  <Input id="facebookUrl" name="facebookUrl" value={settings.facebookUrl} onChange={handleInputChange} placeholder="https://facebook.com/..."/>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="twitterUrl">URL de Twitter</Label>
-                  <Input id="twitterUrl" name="twitterUrl" value={footerSettings.twitterUrl} onChange={handleInputChange} placeholder="https://twitter.com/..."/>
+                  <Input id="twitterUrl" name="twitterUrl" value={settings.twitterUrl} onChange={handleInputChange} placeholder="https://twitter.com/..."/>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="instagramUrl">URL de Instagram</Label>
-                  <Input id="instagramUrl" name="instagramUrl" value={footerSettings.instagramUrl} onChange={handleInputChange} placeholder="https://instagram.com/..."/>
+                  <Input id="instagramUrl" name="instagramUrl" value={settings.instagramUrl} onChange={handleInputChange} placeholder="https://instagram.com/..."/>
                 </div>
               </div>
             </>
           )}
         </CardContent>
-        <CardFooter className="justify-end">
-          <Button onClick={handleSaveFooterSettings} disabled={saving || loading}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Guardar Ajustes del Pie de Página
-          </Button>
-        </CardFooter>
       </Card>
     </main>
+    {imageToCrop && (
+        <ImageCropper 
+            imageSrc={imageToCrop} 
+            onCropComplete={onCropComplete} 
+            onClose={() => setImageToCrop(null)}
+        />
+    )}
+    </>
   );
 }
