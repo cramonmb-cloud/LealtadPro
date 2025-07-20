@@ -25,9 +25,9 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
     } else {
         // Return default/empty settings if the document doesn't exist yet
         return {
-            appName: 'Fidelidad App',
+            appName: 'LealtApp',
             appLogoUrl: '',
-            copyright: `© ${new Date().getFullYear()} Fidelidad App. All rights reserved.`,
+            copyright: `© ${new Date().getFullYear()} LealtApp. All rights reserved.`,
             facebookUrl: '',
             twitterUrl: '',
             instagramUrl: ''

@@ -21,7 +21,7 @@ export default function CustomerLogin() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [appName, setAppName] = useState('Fidelidad App');
+  const [appName, setAppName] = useState('LealtApp');
   const [appLogoUrl, setAppLogoUrl] = useState('');
   const [settingsLoading, setSettingsLoading] = useState(true);
 
@@ -29,7 +29,7 @@ export default function CustomerLogin() {
     const fetchSettings = async () => {
       try {
         const settings = await getGeneralSettings();
-        setAppName(settings.appName || 'Fidelidad App');
+        setAppName(settings.appName || 'LealtApp');
         setAppLogoUrl(settings.appLogoUrl || '');
       } catch (error) {
         console.error("Failed to fetch app settings for login page", error);

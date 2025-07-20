@@ -5,7 +5,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'Fidelidad App',
+  title: 'LealtApp',
   description: 'Your loyalty rewards hub',
 };
 

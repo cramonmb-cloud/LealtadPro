@@ -31,7 +31,7 @@ export default function AjustesPage() {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [settings, setSettings] = useState<GeneralSettings>({
-    appName: 'Fidelidad App',
+    appName: 'LealtApp',
     appLogoUrl: '',
     copyright: '',
     facebookUrl: '',
@@ -156,7 +156,7 @@ export default function AjustesPage() {
         <CardContent className="space-y-6">
             <div className="grid gap-2">
                 <Label htmlFor="appName">Nombre de la Aplicación</Label>
-                <Input id="appName" name="appName" value={settings.appName} onChange={handleInputChange} placeholder="Fidelidad App"/>
+                <Input id="appName" name="appName" value={settings.appName} onChange={handleInputChange} placeholder="LealtApp"/>
             </div>
              <div className="grid gap-2">
                 <Label>Logotipo Principal</Label>
@@ -235,7 +235,7 @@ export default function AjustesPage() {
             <>
               <div className="grid gap-2">
                 <Label htmlFor="copyright">Texto de Copyright</Label>
-                <Input id="copyright" name="copyright" value={settings.copyright} onChange={handleInputChange} placeholder="© 2025 Fidelidad App. Todos los derechos reservados."/>
+                <Input id="copyright" name="copyright" value={settings.copyright} onChange={handleInputChange} placeholder="© 2025 LealtApp. Todos los derechos reservados."/>
               </div>
               <div className="grid md:grid-cols-3 gap-4">
                 <div className="grid gap-2">

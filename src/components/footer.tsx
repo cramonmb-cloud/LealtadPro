@@ -8,9 +8,9 @@ import { getGeneralSettings } from '@/services/settingsService';
 
 export function Footer() {
   const [settings, setSettings] = useState<GeneralSettings>({
-    appName: 'Fidelidad App',
+    appName: 'LealtApp',
     appLogoUrl: '',
-    copyright: `© ${new Date().getFullYear()} Fidelidad App. All rights reserved.`,
+    copyright: `© ${new Date().getFullYear()} LealtApp. All rights reserved.`,
     facebookUrl: '#',
     twitterUrl: '#',
     instagramUrl: '#'
@@ -24,7 +24,7 @@ export function Footer() {
         // Use default values if fetched settings are empty
         setSettings({
             ...fetchedSettings,
-            copyright: fetchedSettings.copyright || `© ${new Date().getFullYear()} ${fetchedSettings.appName || 'Fidelidad App'}. All rights reserved.`,
+            copyright: fetchedSettings.copyright || `© ${new Date().getFullYear()} ${fetchedSettings.appName || 'LealtApp'}. All rights reserved.`,
             facebookUrl: fetchedSettings.facebookUrl || '#',
             twitterUrl: fetchedSettings.twitterUrl || '#',
             instagramUrl: fetchedSettings.instagramUrl || '#'
