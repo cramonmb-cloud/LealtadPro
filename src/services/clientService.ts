@@ -2,10 +2,15 @@
 import { db } from '@/lib/firebase';
 import { collection, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, query, where, limit } from "firebase/firestore";
 
+export type StampIcon = 'water-drop' | 'coffee' | 'heart' | 'logo';
+
 export interface VisitCardSettings {
   title: string;
   description: string;
   targetVisits: number;
+  stampIcon: StampIcon;
+  redemptionTitle: string;
+  redemptionDescription: string;
 }
 
 // Define the Client type based on your data structure
@@ -62,6 +67,9 @@ export const addClient = async (clientData: Omit<Client, 'id'>) => {
             title: 'TARJETA DE LEALTAD',
             description: '¡Realiza 9 compras y la #10 será GRATIS!',
             targetVisits: 10,
+            stampIcon: 'water-drop',
+            redemptionTitle: '¡Felicidades!',
+            redemptionDescription: 'Completaste tu tarjeta de lealtad.'
         }
     };
     const docRef = await addDoc(clientsCollectionRef, dataToSave);

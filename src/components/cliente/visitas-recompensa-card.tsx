@@ -6,12 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Star, Loader2, Sparkles, Award } from "lucide-react";
+import { Star, Loader2, Sparkles, Award, Droplet, Coffee, Heart } from "lucide-react";
 import type { CustomerSession } from "@/app/cliente/dashboard/page";
-import type { Client } from "@/services/clientService";
+import type { Client, StampIcon } from "@/services/clientService";
 import type { RewardWithId } from "@/services/rewardService";
 import { useToast } from "@/hooks/use-toast";
 import { redeemRewardForCustomer, updateCustomerInSession } from "@/services/customerService";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 interface VisitasRecompensaCardProps {
   customerSession: CustomerSession;
@@ -19,25 +20,31 @@ interface VisitasRecompensaCardProps {
   onSessionUpdate: (session: CustomerSession) => void;
 }
 
-const WaterDropIcon = ({ filled }: { filled: boolean }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={cn(
+const StampIconComponent = ({ icon, businessLogoUrl, filled }: { icon: StampIcon, businessLogoUrl?: string, filled: boolean }) => {
+    const iconClass = cn(
         "transition-all duration-500",
-        filled ? "fill-primary text-primary-foreground" : "text-primary/30"
-    )}
-  >
-    <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
-  </svg>
-);
+        filled ? "text-primary fill-primary" : "text-primary/30"
+    );
+
+    if (icon === 'logo') {
+        return (
+            <Avatar className={cn("h-6 w-6 transition-opacity duration-500", !filled && "opacity-30")}>
+                <AvatarImage src={businessLogoUrl} alt="Logo" />
+                <AvatarFallback>?</AvatarFallback>
+            </Avatar>
+        )
+    }
+
+    switch(icon) {
+        case 'coffee':
+            return <Coffee className={iconClass} />;
+        case 'heart':
+            return <Heart className={iconClass} />;
+        case 'water-drop':
+        default:
+            return <Droplet className={iconClass} />;
+    }
+}
 
 
 export function VisitasRecompensaCard({
@@ -55,6 +62,10 @@ export function VisitasRecompensaCard({
   const targetVisits = visitCardSettings?.targetVisits || 10;
   const title = visitCardSettings?.title || 'TARJETA DE LEALTAD';
   const description = visitCardSettings?.description || `¡Realiza ${targetVisits-1} compras y la #${targetVisits} será GRATIS!`;
+  const stampIcon = visitCardSettings?.stampIcon || 'water-drop';
+  const redemptionTitle = visitCardSettings?.redemptionTitle || '¡Felicidades!';
+  const redemptionDescription = visitCardSettings?.redemptionDescription || description;
+
   
   const items = Array.from({ length: targetVisits }, (_, i) => i + 1);
   const rewardItemIndex = targetVisits - 1;
@@ -122,7 +133,7 @@ export function VisitasRecompensaCard({
                     {index === rewardItemIndex ? (
                         <Star className={cn("h-6 w-6 transition-all duration-500", canRedeem ? "text-white fill-white" : "text-muted-foreground")} />
                     ) : (
-                        <WaterDropIcon filled={item <= totalVisits} />
+                        <StampIconComponent icon={stampIcon} businessLogoUrl={business.logoUrl} filled={item <= totalVisits} />
                     )}
                 </div>
             ))}
@@ -140,10 +151,9 @@ export function VisitasRecompensaCard({
             <div className="p-4 bg-yellow-100 rounded-full mb-4 border-4 border-yellow-200">
                 <Award className="h-10 w-10 text-yellow-500" />
             </div>
-            <DialogTitle className="text-2xl font-bold font-headline">¡Felicidades!</DialogTitle>
+            <DialogTitle className="text-2xl font-bold font-headline">{redemptionTitle}</DialogTitle>
             <DialogDescription className="text-base">
-              Completaste tu tarjeta de lealtad.
-              <strong className="block text-lg text-foreground mt-1">{description}</strong>
+              {redemptionDescription}
             </DialogDescription>
           </DialogHeader>
           

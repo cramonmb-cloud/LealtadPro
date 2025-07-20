@@ -3,24 +3,32 @@
 
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
-import type { Client, VisitCardSettings } from "@/services/clientService";
+import type { Client, VisitCardSettings, StampIcon } from "@/services/clientService";
 import { getClient, updateVisitCardSettings } from "@/services/clientService";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
+import { Loader2, Droplet, Coffee, Heart } from "lucide-react";
 import { VisitasRecompensaCard } from "@/components/cliente/visitas-recompensa-card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Separator } from "../ui/separator";
+
+const defaultSettings: VisitCardSettings = {
+  title: 'TARJETA DE LEALTAD',
+  description: '¡Realiza 9 compras y la #10 será GRATIS!',
+  targetVisits: 10,
+  stampIcon: 'water-drop',
+  redemptionTitle: '¡Felicidades!',
+  redemptionDescription: 'Completaste tu tarjeta de lealtad.'
+};
 
 export default function TarjetaLealtadView() {
   const { toast } = useToast();
   const [business, setBusiness] = useState<Client | null>(null);
-  const [settings, setSettings] = useState<VisitCardSettings>({
-    title: 'TARJETA DE LEALTAD',
-    description: '¡Realiza 9 compras y la #10 será GRATIS!',
-    targetVisits: 10,
-  });
+  const [settings, setSettings] = useState<VisitCardSettings>(defaultSettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -35,7 +43,7 @@ export default function TarjetaLealtadView() {
           if (businessData) {
             setBusiness(businessData);
             setSettings(businessData.visitCardSettings || {
-              title: 'TARJETA DE LEALTAD',
+              ...defaultSettings,
               description: `¡Realiza ${businessData.visitCardSettings?.targetVisits || 9} compras y la #${businessData.visitCardSettings?.targetVisits || 10} será GRATIS!`,
               targetVisits: businessData.visitCardSettings?.targetVisits || 10,
             });
@@ -58,6 +66,10 @@ export default function TarjetaLealtadView() {
       ...prev,
       [name]: name === 'targetVisits' ? Number(value) : value
     }));
+  };
+
+  const handleIconChange = (value: StampIcon) => {
+    setSettings(prev => ({ ...prev, stampIcon: value }));
   };
 
   const handleSave = async () => {
@@ -112,42 +124,67 @@ export default function TarjetaLealtadView() {
             <CardHeader>
               <CardTitle>Configuración de la Tarjeta</CardTitle>
               <CardDescription>
-                Personaliza los textos y la meta de visitas para la recompensa.
+                Personaliza los textos, la meta de visitas y los íconos.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="title">Título Principal</Label>
-                <Input
-                  id="title"
-                  name="title"
-                  value={settings.title}
-                  onChange={handleInputChange}
-                  placeholder="Ej: TARJETA DE LEALTAD"
-                />
+              <div className="space-y-4 p-4 border rounded-lg">
+                <h3 className="font-semibold">Textos Principales</h3>
+                <div className="space-y-2">
+                    <Label htmlFor="title">Título Principal</Label>
+                    <Input id="title" name="title" value={settings.title} onChange={handleInputChange} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="description">Descripción / Recompensa Final</Label>
+                    <Textarea id="description" name="description" value={settings.description} onChange={handleInputChange} />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="targetVisits">Visitas para la Recompensa</Label>
+                    <Input id="targetVisits" name="targetVisits" type="number" min="2" max="20" value={settings.targetVisits} onChange={handleInputChange} />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Descripción / Recompensa</Label>
-                <Textarea
-                  id="description"
-                  name="description"
-                  value={settings.description}
-                  onChange={handleInputChange}
-                  placeholder="Ej: ¡Acumula 9 visitas y la 10ma es gratis!"
-                />
+
+               <div className="space-y-4 p-4 border rounded-lg">
+                <h3 className="font-semibold">Mensaje de Canje</h3>
+                <div className="space-y-2">
+                    <Label htmlFor="redemptionTitle">Título del Modal de Canje</Label>
+                    <Input id="redemptionTitle" name="redemptionTitle" value={settings.redemptionTitle} onChange={handleInputChange}/>
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="redemptionDescription">Descripción del Modal de Canje</Label>
+                    <Textarea id="redemptionDescription" name="redemptionDescription" value={settings.redemptionDescription} onChange={handleInputChange} />
+                </div>
               </div>
+
               <div className="space-y-2">
-                <Label htmlFor="targetVisits">Visitas para la Recompensa</Label>
-                <Input
-                  id="targetVisits"
-                  name="targetVisits"
-                  type="number"
-                  min="2"
-                  max="20"
-                  value={settings.targetVisits}
-                  onChange={handleInputChange}
-                />
+                <Label>Ícono para cada Visita ("Sello")</Label>
+                 <RadioGroup value={settings.stampIcon} onValueChange={handleIconChange} className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <Label htmlFor="icon-drop" className="border rounded-md p-4 flex flex-col items-center justify-center gap-2 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                        <RadioGroupItem value="water-drop" id="icon-drop" className="sr-only"/>
+                        <Droplet className="h-8 w-8 text-primary"/>
+                        <span className="text-sm font-medium">Gota</span>
+                    </Label>
+                     <Label htmlFor="icon-coffee" className="border rounded-md p-4 flex flex-col items-center justify-center gap-2 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                        <RadioGroupItem value="coffee" id="icon-coffee" className="sr-only"/>
+                        <Coffee className="h-8 w-8 text-primary"/>
+                        <span className="text-sm font-medium">Café</span>
+                    </Label>
+                     <Label htmlFor="icon-heart" className="border rounded-md p-4 flex flex-col items-center justify-center gap-2 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                        <RadioGroupItem value="heart" id="icon-heart" className="sr-only"/>
+                        <Heart className="h-8 w-8 text-primary"/>
+                        <span className="text-sm font-medium">Corazón</span>
+                    </Label>
+                     <Label htmlFor="icon-logo" className="border rounded-md p-4 flex flex-col items-center justify-center gap-2 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                        <RadioGroupItem value="logo" id="icon-logo" className="sr-only"/>
+                        <Avatar className="h-8 w-8">
+                            <AvatarImage src={business.logoUrl} alt="Logo" />
+                            <AvatarFallback>{business.businessName.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-sm font-medium">Mi Logo</span>
+                    </Label>
+                 </RadioGroup>
               </div>
+
             </CardContent>
             <CardFooter>
               <Button onClick={handleSave} disabled={saving}>
@@ -167,7 +204,7 @@ export default function TarjetaLealtadView() {
                 <CardContent>
                     <VisitasRecompensaCard 
                         customerSession={mockCustomerSession} 
-                        business={business}
+                        business={{...business, visitCardSettings: settings}} // Pass current settings to preview
                         onSessionUpdate={() => {}} 
                     />
                 </CardContent>
