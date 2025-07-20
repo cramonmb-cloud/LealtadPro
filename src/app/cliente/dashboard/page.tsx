@@ -7,17 +7,17 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { LoyaltyCard } from '@/components/loyalty-card';
 import { Rewards } from '@/components/rewards';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, RefreshCw, Home, Phone } from 'lucide-react';
 import type { Customer } from '@/services/customerService';
-import { getCustomer, findCustomersByPhone } from '@/services/customerService';
+import { getCustomer } from '@/services/customerService';
 import type { LoyaltyCard as LoyaltyCardType } from '@/services/loyaltyCardService';
 import { useTheme } from '@/hooks/use-theme';
 import { TransactionHistory } from '@/components/transaction-history';
-import { Separator } from '@/components/ui/separator';
 import { getClient, type Client } from '@/services/clientService';
 import { VisitasRecompensaCard } from '@/components/cliente/visitas-recompensa-card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
 
 export type CustomerSession = Customer & { card: LoyaltyCardType };
 
@@ -25,6 +25,7 @@ export default function DashboardPage() {
   const [session, setSession] = useState<CustomerSession | null>(null);
   const [business, setBusiness] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isBusinessInfoModalOpen, setIsBusinessInfoModalOpen] = useState(false);
   const router = useRouter();
   const { setTheme } = useTheme();
 
@@ -39,19 +40,15 @@ export default function DashboardPage() {
 
     const fetchAllData = async () => {
       try {
-        // Fetch the latest customer data to ensure points/visits are up to date
         const freshCustomer = await getCustomer(parsedSession.id);
         if (!freshCustomer) {
-            // If customer not found, session is invalid
             localStorage.removeItem('customer-session');
             router.push('/');
             return;
         }
 
-        // Create the updated session object
         const updatedSession = { ...freshCustomer, card: parsedSession.card };
         setSession(updatedSession);
-        // Save the fresh data back to localStorage
         localStorage.setItem('customer-session', JSON.stringify(updatedSession));
 
         if (parsedSession.card.businessId) {
@@ -60,13 +57,12 @@ export default function DashboardPage() {
             setTheme(businessData.theme || 'ocean');
             setBusiness(businessData);
           } else {
-            setTheme('ocean'); // Fallback to default theme
+            setTheme('ocean');
           }
         }
         
       } catch (error) {
         console.error("Failed to fetch fresh customer data.", error);
-        // Fallback to existing session data on error
         setSession(parsedSession); 
       } finally {
         setLoading(false);
@@ -93,8 +89,13 @@ export default function DashboardPage() {
   const isVisitCardEnabled = business.visitCardSettings?.enabled === true;
 
   return (
+    <>
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Header businessName={business.businessName} logoUrl={business.logoUrl} />
+      <Header 
+        businessName={business.businessName} 
+        logoUrl={business.logoUrl}
+        onBusinessNameClick={() => setIsBusinessInfoModalOpen(true)}
+      />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-1 flex flex-col items-center gap-8 lg:sticky lg:top-8">
@@ -115,5 +116,40 @@ export default function DashboardPage() {
       </main>
       <Footer />
     </div>
+
+    <Dialog open={isBusinessInfoModalOpen} onOpenChange={setIsBusinessInfoModalOpen}>
+        <DialogContent className="max-w-md">
+            <DialogHeader className="items-center text-center">
+                <Avatar className="h-20 w-20 mb-4 border-2">
+                    <AvatarImage src={business.logoUrl} alt={business.businessName} />
+                    <AvatarFallback>{business.businessName.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <DialogTitle className="text-2xl font-bold font-headline">{business.businessName}</DialogTitle>
+                <DialogDescription>Información de Contacto</DialogDescription>
+            </DialogHeader>
+            <div className="py-4 space-y-4">
+                <div className="flex items-start gap-4">
+                    <Home className="h-5 w-5 mt-1 text-primary"/>
+                    <div>
+                        <p className="font-semibold">Domicilio</p>
+                        <p className="text-muted-foreground">{business.address}</p>
+                    </div>
+                </div>
+                 <div className="flex items-start gap-4">
+                    <Phone className="h-5 w-5 mt-1 text-primary"/>
+                    <div>
+                        <p className="font-semibold">Teléfono</p>
+                        <a href={`tel:${business.phone}`} className="text-muted-foreground hover:text-primary hover:underline">
+                            {business.phone}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div className="flex justify-end">
+                <Button variant="outline" onClick={() => setIsBusinessInfoModalOpen(false)}>Cerrar</Button>
+            </div>
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }
