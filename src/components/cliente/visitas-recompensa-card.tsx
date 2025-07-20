@@ -56,16 +56,20 @@ export function VisitasRecompensaCard({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [redeeming, setRedeeming] = useState(false);
 
-  const { visits: totalVisits } = customerSession;
+  const { visits: totalVisits, fullName } = customerSession;
   const { visitCardSettings } = business;
+  
+  const replacePlaceholders = (text: string) => {
+    return text.replace(/{cliente}/g, fullName);
+  }
 
   const targetVisits = visitCardSettings?.targetVisits || 10;
-  const title = visitCardSettings?.title || 'TARJETA DE LEALTAD';
-  const description = visitCardSettings?.description || `¡Realiza ${targetVisits-1} compras y la #${targetVisits} será GRATIS!`;
+  const title = replacePlaceholders(visitCardSettings?.title || 'TARJETA DE LEALTAD');
+  const description = replacePlaceholders(visitCardSettings?.description || `¡Realiza ${targetVisits-1} compras y la #${targetVisits} será GRATIS!`);
   const stampIcon = visitCardSettings?.stampIcon || 'water-drop';
-  const redemptionTitle = visitCardSettings?.redemptionTitle || '¡Felicidades!';
-  const redemptionDescription = visitCardSettings?.redemptionDescription || description;
-  const redemptionInstructions = visitCardSettings?.redemptionInstructions || 'Muestra esta pantalla en el mostrador para validar tu premio.';
+  const redemptionTitle = replacePlaceholders(visitCardSettings?.redemptionTitle || '¡Felicidades!');
+  const redemptionDescription = replacePlaceholders(visitCardSettings?.redemptionDescription || description);
+  const redemptionInstructions = replacePlaceholders(visitCardSettings?.redemptionInstructions || 'Muestra esta pantalla en el mostrador para validar tu premio.');
 
   
   const items = Array.from({ length: targetVisits }, (_, i) => i + 1);
