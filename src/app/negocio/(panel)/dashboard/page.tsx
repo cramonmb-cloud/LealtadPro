@@ -2,7 +2,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints, Award } from "lucide-react";
+import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints, Award, Ticket } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, Suspense, lazy } from "react";
 import { getRecentTransactionsForBusiness, getBusinessMetrics, type EnrichedTransaction, type BusinessMetrics } from "@/services/customerService";
@@ -15,6 +15,7 @@ const ClientesView = lazy(() => import('@/components/business/clientes-view'));
 const TarjetasView = lazy(() => import('@/components/business/tarjetas-view'));
 const AjustesView = lazy(() => import('@/components/business/ajustes-view'));
 const RecompensasPage = lazy(() => import('@/app/negocio/(panel)/recompensas/page'));
+const TarjetaLealtadView = lazy(() => import('@/components/business/tarjeta-lealtad-view'));
 
 
 type ModalContent = {
@@ -149,11 +150,11 @@ export default function BusinessDashboard() {
       component: RecompensasPage,
     },
     {
-      id: 'tarjetas',
-      title: "Tarjetas",
-      description: "Genera y gestiona tarjetas.",
-      icon: CreditCard,
-      component: TarjetasView,
+      id: 'tarjeta-lealtad',
+      title: "Tarjeta de Lealtad",
+      description: "Configura la tarjeta de visitas.",
+      icon: Ticket,
+      component: TarjetaLealtadView,
     },
     {
       id: 'ajustes',
