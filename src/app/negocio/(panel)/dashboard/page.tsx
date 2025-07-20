@@ -150,6 +150,13 @@ export default function BusinessDashboard() {
       component: RecompensasPage,
     },
     {
+      id: 'tarjetas',
+      title: "Generar",
+      description: "Crea y exporta códigos QR.",
+      icon: CreditCard,
+      component: TarjetasView,
+    },
+    {
       id: 'tarjeta-lealtad',
       title: "Tarjeta de Lealtad",
       description: "Configura la tarjeta de visitas.",
@@ -188,7 +195,7 @@ export default function BusinessDashboard() {
       <main className="flex-grow p-4 md:p-8 space-y-8">
          <div>
           <h2 className="text-2xl font-bold mb-4">Acceso Rápido</h2>
-          <div className="grid gap-6 grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-6 grid-cols-2 lg:grid-cols-3">
             {quickAccessItems.map((item) => (
               <button key={item.id} className="group text-left" onClick={() => handleCardClick(item)}>
                 <Card className="hover:border-primary/80 hover:shadow-lg transition-all duration-300 h-full">
