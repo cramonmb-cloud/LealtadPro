@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { getLoyaltyTier } from '@/lib/loyalty';
-import { Star, Phone, Pencil, Footprints, Loader2, QrCode } from 'lucide-react';
+import { Star, Phone, Pencil, Footprints, Loader2, QrCode, Ticket } from 'lucide-react';
 import type { CustomerSession } from '@/app/cliente/dashboard/page';
 import { cn } from "@/lib/utils";
 import { uploadProfilePicture } from "@/services/storageService";
@@ -117,7 +117,10 @@ export function LoyaltyCard({ customerSession, businessLogoUrl, onSessionUpdate 
           </div>
           <div>
             <CardTitle className="text-2xl font-headline text-foreground">{fullName}</CardTitle>
-            <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Phone className="w-3 h-3"/>{phone}</p>
+            <div className="space-y-1 mt-1">
+                <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Phone className="w-3 h-3"/>{phone}</p>
+                <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Ticket className="w-3 h-3"/>{card.code}</p>
+            </div>
           </div>
         </CardHeader>
       </div>
