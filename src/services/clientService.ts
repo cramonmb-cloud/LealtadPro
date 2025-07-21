@@ -26,6 +26,7 @@ export interface Client {
   status: 'active' | 'inactive';
   theme?: string; // Add theme preference for the business
   logoUrl?: string; // Add logo URL for the business
+  cardGenerationLimit: number; // Max number of cards the business can generate
   // Password is required for creation and authentication
   password?: string;
   visitCardSettings?: VisitCardSettings;
@@ -65,6 +66,7 @@ export const addClient = async (clientData: Omit<Client, 'id'>) => {
         ...clientData,
         theme: clientData.theme || 'ocean',
         logoUrl: clientData.logoUrl || '',
+        cardGenerationLimit: clientData.cardGenerationLimit || 100,
         visitCardSettings: clientData.visitCardSettings || {
             enabled: true,
             title: 'TARJETA DE LEALTAD',

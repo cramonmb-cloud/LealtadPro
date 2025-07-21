@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet, PlusCircle } from "lucide-react";
+import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet, PlusCircle, AlertCircle } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -22,9 +22,12 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { LoyaltyCard } from "@/services/loyaltyCardService";
 import { getCardsByBusiness, addCardsBatch, deleteCard } from "@/services/loyaltyCardService";
+import type { Client } from "@/services/clientService";
+import { getClient } from "@/services/clientService";
 import * as XLSX from 'xlsx';
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Alert, AlertTitle } from "../ui/alert";
 
 
 const statusConfig: Record<LoyaltyCard['status'], { label: string; className: string }> = {
@@ -34,11 +37,11 @@ const statusConfig: Record<LoyaltyCard['status'], { label: string; className: st
 
 export default function TarjetasView() {
     const [cards, setCards] = useState<LoyaltyCard[]>([]);
+    const [business, setBusiness] = useState<Client | null>(null);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
     const [batchSize, setBatchSize] = useState(10);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
-    const [businessId, setBusinessId] = useState<string | null>(null);
     const [cardToDelete, setCardToDelete] = useState<LoyaltyCard | null>(null);
     const { toast } = useToast();
 
@@ -46,7 +49,15 @@ export default function TarjetasView() {
         const session = localStorage.getItem('business-session');
         if (session) {
             const client = JSON.parse(session);
-            setBusinessId(client.id);
+            const fetchBusinessData = async () => {
+                try {
+                    const data = await getClient(client.id);
+                    setBusiness(data);
+                } catch {
+                     toast({ variant: "destructive", title: "Error", description: "No se pudo cargar la información del negocio." });
+                }
+            }
+            fetchBusinessData();
         } else {
              setLoading(false);
              toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo identificar el negocio. Por favor, inicie sesión de nuevo." });
@@ -54,12 +65,12 @@ export default function TarjetasView() {
     }, [toast]);
     
     useEffect(() => {
-      if (!businessId) return;
+      if (!business) return;
 
       const fetchCards = async () => {
         setLoading(true);
         try {
-          const fetchedCards = await getCardsByBusiness(businessId);
+          const fetchedCards = await getCardsByBusiness(business.id);
           setCards(fetchedCards);
         } catch (error) {
           console.error("Error fetching cards:", error);
@@ -71,16 +82,16 @@ export default function TarjetasView() {
       
       fetchCards();
       
-    }, [businessId, toast]);
+    }, [business, toast]);
 
     const handleGenerate = async (count: number) => {
-      if (!businessId) {
+      if (!business) {
            toast({ variant: "destructive", title: "Error", description: "No se pudo identificar el negocio para generar tarjetas." });
            return;
       }
       setGenerating(true);
       try {
-          const newCards = await addCardsBatch(businessId, count);
+          const newCards = await addCardsBatch(business.id, count);
           setCards(prev => [...newCards, ...prev].sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime()));
           toast({ title: count > 1 ? "Lote Generado" : "Tarjeta Generada", description: `Se han creado ${count} nuevas tarjetas.` });
       } catch (error) {
@@ -170,6 +181,8 @@ export default function TarjetasView() {
         toast({ title: "Código Copiado", description: `El código ${code} está en tu portapapeles.` });
         setTimeout(() => setCopiedCode(null), 2000); 
     }
+    
+    const limitReached = business?.cardGenerationLimit !== undefined && cards.length >= business.cardGenerationLimit;
 
 
   return (
@@ -237,19 +250,29 @@ export default function TarjetasView() {
                             onChange={(e) => setBatchSize(Math.max(1, Math.min(50, Number(e.target.value))))}
                             min="1"
                             max="50"
+                            disabled={limitReached}
                         />
-                         <Button onClick={() => handleGenerate(batchSize)} disabled={generating || !businessId} className="flex-grow md:flex-grow-0">
+                         <Button onClick={() => handleGenerate(batchSize)} disabled={generating || !business || limitReached} className="flex-grow md:flex-grow-0">
                            {generating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                             Generar Lote
                         </Button>
                     </div>
                      <Separator orientation="vertical" className="h-6 hidden md:block" />
-                     <Button onClick={() => handleGenerate(1)} variant="secondary" className="w-full md:w-auto" disabled={generating || !businessId}>
+                     <Button onClick={() => handleGenerate(1)} variant="secondary" className="w-full md:w-auto" disabled={generating || !business || limitReached}>
                         {generating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Generar 1 Tarjeta
                     </Button>
                 </div>
+                {limitReached && (
+                    <Alert variant="destructive" className="mt-4">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>Límite de Tarjetas Alcanzado</AlertTitle>
+                        <CardDescription>
+                            Has generado {cards.length} de {business?.cardGenerationLimit} tarjetas. Para generar más, por favor contacta al administrador de la plataforma.
+                        </CardDescription>
+                    </Alert>
+                )}
             </div>
 
             <Table>

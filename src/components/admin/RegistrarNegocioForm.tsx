@@ -62,6 +62,7 @@ export function RegistrarNegocioForm({ onSuccess }: RegistrarNegocioFormProps) {
         password: data.password as string,
         logoUrl: logoUrl,
         status: 'active',
+        cardGenerationLimit: Number(data.cardGenerationLimit) || 100,
       });
       
       toast({
@@ -171,6 +172,12 @@ export function RegistrarNegocioForm({ onSuccess }: RegistrarNegocioFormProps) {
             <div className="grid gap-2">
               <Label htmlFor="confirmPassword">Confirmar Contraseña</Label>
               <Input id="confirmPassword" name="confirmPassword" type="password" required />
+            </div>
+          </div>
+           <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="cardGenerationLimit">Límite de Tarjetas</Label>
+              <Input id="cardGenerationLimit" name="cardGenerationLimit" type="number" min="0" defaultValue="100" required />
             </div>
           </div>
         </CardContent>

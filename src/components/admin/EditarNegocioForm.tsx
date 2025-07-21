@@ -33,6 +33,7 @@ export function EditarNegocioForm({ client, onSuccess }: EditarNegocioFormProps)
       status: 'active',
       logoUrl: '',
       password: '',
+      cardGenerationLimit: 100,
   });
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +45,10 @@ export function EditarNegocioForm({ client, onSuccess }: EditarNegocioFormProps)
   useEffect(() => {
     if (client) {
       const { id: _, ...data } = client;
-      setFormData(data);
+      setFormData({
+          ...data,
+          cardGenerationLimit: data.cardGenerationLimit || 100
+      });
     }
   }, [client]);
 
@@ -75,8 +79,11 @@ export function EditarNegocioForm({ client, onSuccess }: EditarNegocioFormProps)
   };
   
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = event.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    const { name, value, type } = event.target;
+    setFormData(prev => ({ 
+        ...prev, 
+        [name]: type === 'number' ? Number(value) : value 
+    }));
   };
   
   const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,6 +165,10 @@ export function EditarNegocioForm({ client, onSuccess }: EditarNegocioFormProps)
             <div className="grid gap-2">
               <Label htmlFor="password">Nueva Contraseña (opcional)</Label>
               <Input id="password" name="password" type="password" placeholder="Dejar en blanco para no cambiar" onChange={handleInputChange}/>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="cardGenerationLimit">Límite de Tarjetas</Label>
+              <Input id="cardGenerationLimit" name="cardGenerationLimit" type="number" min="0" value={formData.cardGenerationLimit} onChange={handleInputChange} required />
             </div>
           </div>
         </CardContent>

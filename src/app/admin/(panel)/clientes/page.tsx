@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2, Building, User, Phone, Edit } from "lucide-react";
+import { PlusCircle, MoreHorizontal, AlertTriangle, Loader2, Building, User, Phone, Edit, CreditCard } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -26,6 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { EditarNegocioForm } from "@/components/admin/EditarNegocioForm";
 import { RegistrarNegocioForm } from "@/components/admin/RegistrarNegocioForm";
+import { GestionarTarjetasView } from "@/components/admin/GestionarTarjetasView";
 
 
 export default function AdminClientesPage() {
@@ -33,8 +34,10 @@ export default function AdminClientesPage() {
   const [loading, setLoading] = useState(true);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
+  const [clientToManageCards, setClientToManageCards] = useState<Client | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [isManageCardsModalOpen, setIsManageCardsModalOpen] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -69,6 +72,11 @@ export default function AdminClientesPage() {
     setClientToEdit(client);
     setIsEditModalOpen(true);
   }
+  
+  const handleManageCards = (client: Client) => {
+    setClientToManageCards(client);
+    setIsManageCardsModalOpen(true);
+  };
 
   const handleToggleStatus = async (client: Client) => {
     const newStatus = client.status === 'active' ? 'inactive' : 'active';
@@ -165,6 +173,9 @@ export default function AdminClientesPage() {
                                             <DropdownMenuItem onClick={() => handleEdit(client)}>
                                               <Edit className="mr-2 h-4 w-4" /> Editar
                                             </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => handleManageCards(client)}>
+                                                <CreditCard className="mr-2 h-4 w-4" /> Gestionar Tarjetas
+                                            </DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => handleToggleStatus(client)}>
                                                 {client.status === 'active' ? 'Desactivar' : 'Activar'}
                                             </DropdownMenuItem>
@@ -198,7 +209,7 @@ export default function AdminClientesPage() {
       <AlertDialog open={!!clientToDelete} onOpenChange={() => setClientToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+            <AlertDialogTitle>¿Estás absolutely seguro?</AlertDialogTitle>
             <AlertDialogDescription>
                 Esta acción no se puede deshacer. Esto eliminará permanentemente al negocio 
                 <span className="font-bold"> {clientToDelete?.businessName}</span> y borrará todos sus datos asociados.
@@ -249,6 +260,22 @@ export default function AdminClientesPage() {
               fetchClients();
             }}
           />
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isManageCardsModalOpen} onOpenChange={setIsManageCardsModalOpen}>
+        <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+           <DialogHeader>
+            <DialogTitle>Gestionar Tarjetas de: {clientToManageCards?.businessName}</DialogTitle>
+            <DialogDescription>
+              Visualiza y elimina las tarjetas de lealtad no asignadas de este negocio.
+            </DialogDescription>
+          </DialogHeader>
+          {clientToManageCards && (
+            <div className="flex-grow overflow-auto -mx-6 px-6">
+                <GestionarTarjetasView business={clientToManageCards} />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </main>
