@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Award, Shield, Loader2 } from 'lucide-react';
-import Link from 'next/link';
+import { Award, Loader2 } from 'lucide-react';
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { findCustomersByPhone, getCustomer } from '@/services/customerService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -189,18 +188,7 @@ export default function LoginView() {
       </Card>
       
       {settings && <PublicityBanner settings={settings} />}
-
-      <p className="mt-6 text-sm text-muted-foreground">
-        ¿Eres negocio? <a href="/negocio/login" className="text-primary hover:underline">Inicia sesión aquí</a>.
-      </p>
-
-       <div className="absolute bottom-4 right-4">
-        <Link href="/admin">
-          <div className="text-muted-foreground hover:text-primary transition-colors cursor-pointer" title="Acceso Administrador">
-            <Shield className="h-6 w-6" />
-          </div>
-        </Link>
-      </div>
+      
     </div>
   );
 }
