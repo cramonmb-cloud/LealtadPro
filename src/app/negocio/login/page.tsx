@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,40 @@ import { Label } from "@/components/ui/label";
 import { Building, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { authenticateClient } from '@/services/clientService';
+import type { GeneralSettings } from '@/services/settingsService';
+import { getGeneralSettings } from '@/services/settingsService';
+import { cn } from '@/lib/utils';
+
+function PublicityBanner({ settings }: { settings: GeneralSettings }) {
+  if (settings.bannerType === 'none' || (!settings.bannerText && !settings.bannerImageUrl)) {
+    return null;
+  }
+
+  const Wrapper = settings.bannerLinkUrl ? 'a' : 'div';
+  const wrapperProps = settings.bannerLinkUrl
+    ? { href: settings.bannerLinkUrl, target: '_blank', rel: 'noopener noreferrer' }
+    : {};
+
+  return (
+    <div className="w-full max-w-sm mt-8">
+      <Wrapper {...wrapperProps} className="block group">
+        <Card className={cn(
+          "transition-all duration-300",
+          settings.bannerLinkUrl && "hover:shadow-xl hover:border-primary/50"
+        )}>
+          {settings.bannerType === 'image' && settings.bannerImageUrl ? (
+            <img src={settings.bannerImageUrl} alt="Publicidad" className="w-full h-auto rounded-lg object-cover" />
+          ) : settings.bannerType === 'text' && settings.bannerText ? (
+            <CardContent className="p-4">
+              <div dangerouslySetInnerHTML={{ __html: settings.bannerText }} />
+            </CardContent>
+          ) : null}
+        </Card>
+      </Wrapper>
+    </div>
+  );
+}
+
 
 export default function NegocioLogin() {
   const [username, setUsername] = useState('');
@@ -17,6 +51,20 @@ export default function NegocioLogin() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+
+  const [settings, setSettings] = useState<GeneralSettings | null>(null);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const fetchedSettings = await getGeneralSettings();
+        setSettings(fetchedSettings);
+      } catch (error) {
+        console.error("Failed to fetch app settings for business login page", error);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   const handleLogin = async () => {
     setError('');
@@ -101,9 +149,9 @@ export default function NegocioLogin() {
           </Button>
         </CardFooter>
       </Card>
-       <p className="mt-6 text-sm text-muted-foreground">
-        ¿Eres cliente final? <a href="/" className="text-primary hover:underline">Inicia sesión aquí</a>.
-      </p>
+      
+      {settings && <PublicityBanner settings={settings} />}
+
     </div>
   );
 }
