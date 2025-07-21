@@ -21,7 +21,7 @@ export interface Customer {
 export interface NewCustomerData {
     fullName: string;
     phone: string;
-    cardCode: string;
+    cardId: string; // Changed from cardCode to cardId for robustness
 }
 
 export interface PointTransaction {
@@ -122,9 +122,17 @@ export const findCustomersByPhone = async (phone: string): Promise<CustomerWithB
 
 
 export const createCustomerAndAssignCard = async (customerData: NewCustomerData) => {
-    const { fullName, phone, cardCode } = customerData;
+    const { fullName, phone, cardId } = customerData;
     
-    const card = await findCardByCode(cardCode);
+    // In the customer-facing flow, we use card code. Let's handle both cases.
+    // This is a bit of a workaround to support two identifiers.
+    let card: LoyaltyCard | null = null;
+    if (customerData.cardId.length > 6) { // Heuristic: IDs are longer than codes
+       card = await getCardById(cardId);
+    } else {
+       card = await findCardByCode(cardId);
+    }
+    
     if (!card) {
         throw new Error("El código de la tarjeta de fidelidad no es válido.");
     }
@@ -155,7 +163,12 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
     
     const newCustomer = await getCustomer(customerDocRef.id);
     if (newCustomer) {
-      updateCustomerInSession({ ...newCustomer, card });
+      // In a client-side context, this would update a session.
+      // On server-side (like here), it doesn't do much but we'll leave it for consistency.
+      // A better approach would be to not have this session logic inside the service.
+      if (typeof window !== 'undefined') {
+        updateCustomerInSession({ ...newCustomer, card });
+      }
     }
 
     return {
@@ -488,6 +501,7 @@ export const getAllCustomersAndTransactions = async (): Promise<{ customers: Cus
 
 // Helper function to update the customer data in localStorage session
 export const updateCustomerInSession = (customerAndCard: Customer & { card: LoyaltyCard }) => {
+    if (typeof window === 'undefined') return;
     const sessionData = localStorage.getItem('customer-session');
     if (sessionData) {
         const parsedSession = JSON.parse(sessionData);
@@ -532,5 +546,3 @@ export const getBusinessMetrics = async (businessId: string): Promise<BusinessMe
         visitsLast24h,
     };
 };
-
-    

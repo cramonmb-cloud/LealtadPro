@@ -167,5 +167,3 @@ export const deleteCard = async (id: string) => {
     const cardDoc = doc(db, "loyaltyCards", id);
     await deleteDoc(cardDoc);
 };
-
-    

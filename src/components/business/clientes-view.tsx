@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Eye, Calendar, Star, Search, User, Footprints, Gift, Edit } from "lucide-react";
+import { Loader2, Eye, Calendar, Star, Search, User, Footprints, Gift, Edit, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
 import EditarClienteForm from "./editar-cliente-form";
+import RegistrarClienteForm from "./registrar-cliente-form";
 
 
 const renderMovementDetails = (tx: PointTransaction) => {
@@ -70,6 +71,7 @@ export default function ClientesView() {
 
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [history, setHistory] = useState<PointTransaction[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -137,6 +139,12 @@ export default function ClientesView() {
     }
   }
 
+  const handleNewCustomerSuccess = () => {
+    setIsNewModalOpen(false);
+    if(businessId) {
+        fetchCustomers(businessId);
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -147,10 +155,18 @@ export default function ClientesView() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Clientes Registrados</CardTitle>
-          <CardDescription>
-            Estos son los clientes que han activado una tarjeta de fidelidad.
-          </CardDescription>
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <CardTitle>Clientes Registrados</CardTitle>
+              <CardDescription>
+                Estos son los clientes que han activado una tarjeta de fidelidad.
+              </CardDescription>
+            </div>
+            <Button onClick={() => setIsNewModalOpen(true)}>
+              <PlusCircle className="mr-2" />
+              Registrar Nuevo Cliente
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="mb-4">
@@ -294,8 +310,23 @@ export default function ClientesView() {
           )}
         </DialogContent>
       </Dialog>
+      
+      <Dialog open={isNewModalOpen} onOpenChange={setIsNewModalOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Registrar Nuevo Cliente</DialogTitle>
+                <DialogDescription>
+                    Ingresa los datos del cliente y asígnale una tarjeta de lealtad disponible.
+                </DialogDescription>
+            </DialogHeader>
+            {businessId && (
+                <RegistrarClienteForm 
+                    businessId={businessId}
+                    onSuccess={handleNewCustomerSuccess}
+                />
+            )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-
-    

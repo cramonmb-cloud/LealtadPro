@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet, PlusCircle, AlertCircle } from "lucide-react";
+import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet, PlusCircle, AlertCircle, UserPlus } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -17,8 +17,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { LoyaltyCard } from "@/services/loyaltyCardService";
 import { getCardsByBusiness, addCardsBatch, deleteCard } from "@/services/loyaltyCardService";
@@ -28,6 +28,7 @@ import * as XLSX from 'xlsx';
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertTitle } from "../ui/alert";
+import RegistrarClienteForm from "./registrar-cliente-form";
 
 
 const statusConfig: Record<LoyaltyCard['status'], { label: string; className: string }> = {
@@ -43,47 +44,38 @@ export default function TarjetasView() {
     const [batchSize, setBatchSize] = useState(10);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
     const [cardToDelete, setCardToDelete] = useState<LoyaltyCard | null>(null);
+    
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+    const [cardToAssign, setCardToAssign] = useState<LoyaltyCard | null>(null);
+
     const { toast } = useToast();
 
-    useEffect(() => {
+    const fetchBusinessAndCards = async () => {
+        setLoading(true);
         const session = localStorage.getItem('business-session');
         if (session) {
             const client = JSON.parse(session);
-            const fetchBusinessData = async () => {
-                try {
-                    const data = await getClient(client.id);
-                    setBusiness(data);
-                } catch {
-                     toast({ variant: "destructive", title: "Error", description: "No se pudo cargar la información del negocio." });
-                }
+            try {
+                const [businessData, cardsData] = await Promise.all([
+                    getClient(client.id),
+                    getCardsByBusiness(client.id)
+                ]);
+                setBusiness(businessData);
+                setCards(cardsData);
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                toast({ variant: "destructive", title: "Error", description: "No se pudo cargar la información." });
             }
-            fetchBusinessData();
         } else {
-             setLoading(false);
-             toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo identificar el negocio. Por favor, inicie sesión de nuevo." });
+            toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo identificar el negocio." });
         }
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        fetchBusinessAndCards();
     }, [toast]);
     
-    useEffect(() => {
-      if (!business) return;
-
-      const fetchCards = async () => {
-        setLoading(true);
-        try {
-          const fetchedCards = await getCardsByBusiness(business.id);
-          setCards(fetchedCards);
-        } catch (error) {
-          console.error("Error fetching cards:", error);
-          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar las tarjetas." });
-        } finally {
-          setLoading(false);
-        }
-      };
-      
-      fetchCards();
-      
-    }, [business, toast]);
-
     const handleGenerate = async (count: number) => {
       if (!business) {
            toast({ variant: "destructive", title: "Error", description: "No se pudo identificar el negocio para generar tarjetas." });
@@ -93,6 +85,9 @@ export default function TarjetasView() {
       try {
           const newCards = await addCardsBatch(business.id, count);
           setCards(prev => [...newCards, ...prev].sort((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime()));
+          // Refresh business data to get updated card count
+          const updatedBusiness = await getClient(business.id);
+          setBusiness(updatedBusiness);
           toast({ title: count > 1 ? "Lote Generado" : "Tarjeta Generada", description: `Se han creado ${count} nuevas tarjetas.` });
       } catch (error) {
            console.error("Error generating cards:", error);
@@ -107,7 +102,8 @@ export default function TarjetasView() {
 
         try {
             await deleteCard(cardToDelete.id);
-            setCards(cards.filter(card => card.id !== cardToDelete.id));
+            // Re-fetch everything to ensure consistent state
+            await fetchBusinessAndCards();
             toast({
                 variant: "destructive",
                 title: "Tarjeta Eliminada",
@@ -164,8 +160,8 @@ export default function TarjetasView() {
         toast({ title: "Exportación Exitosa", description: `Se han exportado ${dataToExport.length} tarjetas.` });
     };
 
-    const handlePrint = (filter: 'all' | 'assigned' | 'unassigned') => {
-        const codesToPrint = getFilteredCards(filter).map(c => c.code);
+    const handlePrint = (filter: 'all' | 'assigned' | 'unassigned', singleCode?: string) => {
+        const codesToPrint = singleCode ? [singleCode] : getFilteredCards(filter).map(c => c.code);
         if (codesToPrint.length === 0) {
             toast({ title: "Sin Datos", description: "No hay tarjetas para imprimir con ese filtro." });
             return;
@@ -181,11 +177,23 @@ export default function TarjetasView() {
         toast({ title: "Código Copiado", description: `El código ${code} está en tu portapapeles.` });
         setTimeout(() => setCopiedCode(null), 2000); 
     }
+
+    const handleOpenAssignModal = (card: LoyaltyCard) => {
+        setCardToAssign(card);
+        setIsAssignModalOpen(true);
+    };
+
+    const handleAssignSuccess = () => {
+        setIsAssignModalOpen(false);
+        setCardToAssign(null);
+        fetchBusinessAndCards(); // Re-fetch all data to ensure consistency
+    }
     
     const limitReached = business?.cardGenerationLimit !== undefined && cards.length >= business.cardGenerationLimit;
 
 
   return (
+    <>
     <div className="space-y-8">
         <Card>
             <CardHeader>
@@ -227,7 +235,6 @@ export default function TarjetasView() {
                                     <DropdownMenuPortal>
                                     <DropdownMenuSubContent>
                                         <DropdownMenuItem onClick={() => handlePrint('all')}>Todas ({getFilteredCards('all').length})</DropdownMenuItem>
-                                        <DropdownMenuItem onClick={() => handlePrint('assigned')}>Asignadas ({getFilteredCards('assigned').length})</DropdownMenuItem>
                                         <DropdownMenuItem onClick={() => handlePrint('unassigned')}>Sin Asignar ({getFilteredCards('unassigned').length})</DropdownMenuItem>
                                     </DropdownMenuSubContent>
                                     </DropdownMenuPortal>
@@ -318,7 +325,13 @@ export default function TarjetasView() {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handlePrint('all')}>
+                                {card.status === 'Unassigned' && (
+                                    <DropdownMenuItem onClick={() => handleOpenAssignModal(card)}>
+                                        <UserPlus className="mr-2 h-4 w-4" />
+                                        Asignar a Nuevo Cliente
+                                    </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem onClick={() => handlePrint('all', card.code)}>
                                     <Printer className="mr-2 h-4 w-4" />
                                     Imprimir esta tarjeta
                                 </DropdownMenuItem>
@@ -368,5 +381,24 @@ export default function TarjetasView() {
             </AlertDialogContent>
         </AlertDialog>
     </div>
+    
+    <Dialog open={isAssignModalOpen} onOpenChange={setIsAssignModalOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Asignar Tarjeta: {cardToAssign?.code}</DialogTitle>
+                <DialogDescription>
+                    Ingresa los datos del nuevo cliente para asignarle esta tarjeta.
+                </DialogDescription>
+            </DialogHeader>
+            {business?.id && cardToAssign && (
+                <RegistrarClienteForm 
+                    businessId={business.id}
+                    preselectedCardId={cardToAssign.id}
+                    onSuccess={handleAssignSuccess}
+                />
+            )}
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }
