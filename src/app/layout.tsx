@@ -5,7 +5,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'Lealtad App',
+  title: 'Lealtad Pro',
   description: 'Your loyalty rewards hub',
 };
 
@@ -35,3 +35,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+    

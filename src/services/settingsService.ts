@@ -28,9 +28,9 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
         const data = docSnap.data();
         // Return existing data and provide defaults for new fields if they don't exist
         return {
-            appName: data.appName || 'Lealtad App',
+            appName: data.appName || 'Lealtad Pro',
             appLogoUrl: data.appLogoUrl || '',
-            copyright: data.copyright || `© ${new Date().getFullYear()} Lealtad App. All rights reserved.`,
+            copyright: data.copyright || `© ${new Date().getFullYear()} Lealtad Pro. All rights reserved.`,
             facebookUrl: data.facebookUrl || '',
             twitterUrl: data.twitterUrl || '',
             instagramUrl: data.instagramUrl || '',
@@ -42,9 +42,9 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
     } else {
         // Return default/empty settings if the document doesn't exist yet
         return {
-            appName: 'Lealtad App',
+            appName: 'Lealtad Pro',
             appLogoUrl: '',
-            copyright: `© ${new Date().getFullYear()} Lealtad App. All rights reserved.`,
+            copyright: `© ${new Date().getFullYear()} Lealtad Pro. All rights reserved.`,
             facebookUrl: '',
             twitterUrl: '',
             instagramUrl: '',
@@ -62,3 +62,5 @@ export const saveGeneralSettings = async (settings: Partial<GeneralSettings>): P
     // or update it if it does.
     await setDoc(settingsDocRef, settings, { merge: true });
 };
+
+    

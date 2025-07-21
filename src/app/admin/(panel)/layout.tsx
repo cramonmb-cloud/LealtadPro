@@ -16,14 +16,14 @@ export default function AdminPanelLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [appName, setAppName] = useState('Lealtad App');
+  const [appName, setAppName] = useState('Lealtad Pro');
   const [appLogoUrl, setAppLogoUrl] = useState('');
 
   useEffect(() => {
     const fetchSettings = async () => {
       try {
         const settings = await getGeneralSettings();
-        setAppName(settings.appName || 'Lealtad App');
+        setAppName(settings.appName || 'Lealtad Pro');
         setAppLogoUrl(settings.appLogoUrl || '');
       } catch (error) {
         console.error("Failed to fetch app settings for layout", error);
@@ -95,3 +95,5 @@ export default function AdminPanelLayout({
     </SidebarProvider>
   );
 }
+
+    

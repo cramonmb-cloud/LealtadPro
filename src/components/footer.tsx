@@ -8,9 +8,9 @@ import { getGeneralSettings } from '@/services/settingsService';
 
 export function Footer() {
   const [settings, setSettings] = useState<GeneralSettings>({
-    appName: 'Lealtad App',
+    appName: 'Lealtad Pro',
     appLogoUrl: '',
-    copyright: `© ${new Date().getFullYear()} Lealtad App. All rights reserved.`,
+    copyright: `© ${new Date().getFullYear()} Lealtad Pro. All rights reserved.`,
     facebookUrl: '#',
     twitterUrl: '#',
     instagramUrl: '#'
@@ -24,7 +24,7 @@ export function Footer() {
         // Use default values if fetched settings are empty
         setSettings({
             ...fetchedSettings,
-            copyright: fetchedSettings.copyright || `© ${new Date().getFullYear()} ${fetchedSettings.appName || 'Lealtad App'}. All rights reserved.`,
+            copyright: fetchedSettings.copyright || `© ${new Date().getFullYear()} ${fetchedSettings.appName || 'Lealtad Pro'}. All rights reserved.`,
             facebookUrl: fetchedSettings.facebookUrl || '#',
             twitterUrl: fetchedSettings.twitterUrl || '#',
             instagramUrl: fetchedSettings.instagramUrl || '#'
@@ -49,3 +49,5 @@ export function Footer() {
     </footer>
   );
 }
+
+    
