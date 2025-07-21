@@ -5,33 +5,37 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, Check, ChevronsUpDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createCustomerAndAssignCard } from "@/services/customerService";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { getUnassignedCardsByBusiness, type LoyaltyCard } from "@/services/loyaltyCardService";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getUnassignedCardsByBusiness, findCardByCodeAndBusiness, type LoyaltyCard } from "@/services/loyaltyCardService";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 
 
 interface RegistrarClienteFormProps {
   businessId: string;
-  preselectedCardId?: string; // Optional: for assigning a specific card
+  preselectedCardCode?: string; 
   onSuccess: () => void;
 }
 
-export default function RegistrarClienteForm({ businessId, preselectedCardId, onSuccess }: RegistrarClienteFormProps) {
+export default function RegistrarClienteForm({ businessId, preselectedCardCode, onSuccess }: RegistrarClienteFormProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [availableCards, setAvailableCards] = useState<LoyaltyCard[]>([]);
   const [loadingCards, setLoadingCards] = useState(true);
-  const [selectedCardId, setSelectedCardId] = useState<string | undefined>(preselectedCardId);
+  
+  const [cardCode, setCardCode] = useState(preselectedCardCode || "");
+  const [openCombobox, setOpenCombobox] = useState(false);
 
   useEffect(() => {
-    // Only fetch cards if a card is not preselected
-    if (!preselectedCardId) {
+    if (preselectedCardCode) {
+        setCardCode(preselectedCardCode);
+    } else {
         const fetchCards = async () => {
             setLoadingCards(true);
             try {
@@ -44,38 +48,43 @@ export default function RegistrarClienteForm({ businessId, preselectedCardId, on
             }
         };
         fetchCards();
-    } else {
-        setLoadingCards(false);
     }
-  }, [businessId, preselectedCardId, toast]);
+  }, [businessId, preselectedCardCode, toast]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
 
-    if (!selectedCardId) {
-        setError("Por favor, selecciona una tarjeta para asignar.");
+    if (!cardCode) {
+        setError("Por favor, selecciona o ingresa un código de tarjeta para asignar.");
         return;
     }
 
     setLoading(true);
 
-    const formData = new FormData(event.currentTarget);
-    const data = Object.fromEntries(formData.entries());
-
     try {
-      await createCustomerAndAssignCard({
-        fullName: data.fullName as string,
-        phone: data.phone as string,
-        cardId: selectedCardId,
-      });
-      
-      toast({
-        title: "Cliente Registrado",
-        description: `${data.fullName} ha sido registrado y se le ha asignado una tarjeta.`,
-      });
-      
-      onSuccess();
+        const card = await findCardByCodeAndBusiness(cardCode, businessId);
+        if (!card || card.status !== 'Unassigned') {
+            setError("El código de tarjeta ingresado no es válido, no pertenece a este negocio o ya está asignado.");
+            setLoading(false);
+            return;
+        }
+
+        const formData = new FormData(event.currentTarget);
+        const data = Object.fromEntries(formData.entries());
+
+        await createCustomerAndAssignCard({
+            fullName: data.fullName as string,
+            phone: data.phone as string,
+            cardId: card.id,
+        });
+        
+        toast({
+            title: "Cliente Registrado",
+            description: `${data.fullName} ha sido registrado y se le ha asignado la tarjeta ${card.code}.`,
+        });
+        
+        onSuccess();
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Ocurrió un error inesperado.";
@@ -109,33 +118,56 @@ export default function RegistrarClienteForm({ businessId, preselectedCardId, on
         </div>
         
         <div className="grid gap-2">
-            <Label htmlFor="cardId">Tarjeta a Asignar</Label>
-            {preselectedCardId ? (
-                <Input value={preselectedCardId} disabled className="font-mono" />
+            <Label htmlFor="cardCode">Tarjeta a Asignar</Label>
+            {preselectedCardCode ? (
+                <Input value={preselectedCardCode} disabled className="font-mono" />
             ) : (
-                <Select
-                    onValueChange={setSelectedCardId}
-                    value={selectedCardId}
-                    required
-                    disabled={loadingCards}
-                >
-                    <SelectTrigger id="cardId">
-                        <SelectValue placeholder={loadingCards ? "Cargando tarjetas..." : "Selecciona una tarjeta"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {availableCards.length > 0 ? (
-                            availableCards.map(card => (
-                                <SelectItem key={card.id} value={card.id}>
-                                    <span className="font-mono">{card.code}</span>
-                                </SelectItem>
-                            ))
-                        ) : (
-                            <SelectItem value="no-cards" disabled>
-                                No hay tarjetas sin asignar
-                            </SelectItem>
-                        )}
-                    </SelectContent>
-                </Select>
+                <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
+                    <PopoverTrigger asChild>
+                         <div className="relative">
+                            <Input
+                                id="cardCode"
+                                name="cardCode"
+                                value={cardCode}
+                                onChange={(e) => setCardCode(e.target.value)}
+                                placeholder="Escribe o selecciona un código..."
+                                className="font-mono pr-8"
+                                disabled={loadingCards}
+                                required
+                            />
+                            <ChevronsUpDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput placeholder="Buscar código..." />
+                            <CommandList>
+                                <CommandEmpty>No hay tarjetas disponibles.</CommandEmpty>
+                                <CommandGroup>
+                                    {availableCards.map((card) => (
+                                    <CommandItem
+                                        key={card.id}
+                                        value={card.code}
+                                        onSelect={(currentValue) => {
+                                            setCardCode(currentValue === cardCode ? "" : currentValue);
+                                            setOpenCombobox(false);
+                                        }}
+                                        className="font-mono"
+                                    >
+                                        <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            cardCode === card.code ? "opacity-100" : "opacity-0"
+                                        )}
+                                        />
+                                        {card.code}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
             )}
         </div>
 

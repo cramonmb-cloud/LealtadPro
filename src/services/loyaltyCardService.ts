@@ -84,6 +84,32 @@ export const findCardByCode = async (code: string): Promise<LoyaltyCard | null> 
     } as LoyaltyCard;
 }
 
+// Find a card by its unique code and business ID
+export const findCardByCodeAndBusiness = async (code: string, businessId: string): Promise<LoyaltyCard | null> => {
+    const q = query(
+        loyaltyCardsCollectionRef, 
+        where("code", "==", code), 
+        where("businessId", "==", businessId), 
+        limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return null;
+    }
+
+    const cardDoc = querySnapshot.docs[0];
+    const data = cardDoc.data();
+    const generatedAt = data.generatedAt instanceof Timestamp ? data.generatedAt.toDate() : new Date();
+
+    return {
+        id: cardDoc.id,
+        ...data,
+        generatedAt,
+    } as LoyaltyCard;
+};
+
+
 // Get a single card by its ID
 export const getCardById = async (id: string): Promise<LoyaltyCard | null> => {
     const docRef = doc(db, "loyaltyCards", id);

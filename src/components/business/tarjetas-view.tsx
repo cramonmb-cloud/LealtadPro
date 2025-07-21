@@ -393,7 +393,7 @@ export default function TarjetasView() {
             {business?.id && cardToAssign && (
                 <RegistrarClienteForm 
                     businessId={business.id}
-                    preselectedCardId={cardToAssign.id}
+                    preselectedCardCode={cardToAssign.code}
                     onSuccess={handleAssignSuccess}
                 />
             )}

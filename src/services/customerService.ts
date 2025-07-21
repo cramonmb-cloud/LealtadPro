@@ -21,7 +21,7 @@ export interface Customer {
 export interface NewCustomerData {
     fullName: string;
     phone: string;
-    cardId: string; // Changed from cardCode to cardId for robustness
+    cardId: string;
 }
 
 export interface PointTransaction {
@@ -124,17 +124,10 @@ export const findCustomersByPhone = async (phone: string): Promise<CustomerWithB
 export const createCustomerAndAssignCard = async (customerData: NewCustomerData) => {
     const { fullName, phone, cardId } = customerData;
     
-    // In the customer-facing flow, we use card code. Let's handle both cases.
-    // This is a bit of a workaround to support two identifiers.
-    let card: LoyaltyCard | null = null;
-    if (customerData.cardId.length > 6) { // Heuristic: IDs are longer than codes
-       card = await getCardById(cardId);
-    } else {
-       card = await findCardByCode(cardId);
-    }
+    const card = await getCardById(cardId);
     
     if (!card) {
-        throw new Error("El código de la tarjeta de fidelidad no es válido.");
+        throw new Error("El ID de la tarjeta de fidelidad no es válido.");
     }
     if (card.status !== 'Unassigned') {
         throw new Error("Esta tarjeta de fidelidad ya ha sido registrada.");
@@ -163,9 +156,6 @@ export const createCustomerAndAssignCard = async (customerData: NewCustomerData)
     
     const newCustomer = await getCustomer(customerDocRef.id);
     if (newCustomer) {
-      // In a client-side context, this would update a session.
-      // On server-side (like here), it doesn't do much but we'll leave it for consistency.
-      // A better approach would be to not have this session logic inside the service.
       if (typeof window !== 'undefined') {
         updateCustomerInSession({ ...newCustomer, card });
       }
