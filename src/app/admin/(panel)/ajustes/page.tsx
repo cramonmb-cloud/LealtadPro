@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Check, Loader2, UploadCloud, Shield, Trash2 } from "lucide-react";
+import { Check, Loader2, UploadCloud, Shield, Trash2, Info, Image as ImageIcon, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, useRef } from "react";
 import type { GeneralSettings } from "@/services/settingsService";
@@ -14,8 +14,11 @@ import { getGeneralSettings, saveGeneralSettings } from "@/services/settingsServ
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ImageCropper } from "@/components/admin/ImageCropper";
-import { uploadAppLogo, deleteAppLogo } from "@/services/storageService";
+import { uploadAppLogo, deleteAppLogo, uploadLoginBanner, deleteLoginBanner } from "@/services/storageService";
 import imageCompression from "browser-image-compression";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const themes = [
   { name: "light", label: "Claro", bg: "#F3F4F6", primary: "#8B5CF6" },
@@ -37,15 +40,26 @@ export default function AjustesPage() {
     facebookUrl: '',
     twitterUrl: '',
     instagramUrl: '',
+    bannerType: 'none',
+    bannerText: '',
+    bannerImageUrl: '',
+    bannerLinkUrl: ''
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
-  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [imageToCrop, setImageToCrop] = useState<{ src: string, aspect: number, onComplete: (blob: Blob) => void } | null>(null);
+
+  // Logo state
   const [croppedLogo, setCroppedLogo] = useState<Blob | null>(null);
   const [logoRemoved, setLogoRemoved] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // Banner state
+  const [croppedBanner, setCroppedBanner] = useState<Blob | null>(null);
+  const [bannerRemoved, setBannerRemoved] = useState(false);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -71,36 +85,56 @@ export default function AjustesPage() {
     fetchSettings();
   }, [toast]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setSettings(prev => ({ ...prev, [name]: value }));
   };
   
-  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
-      const options = {
-          maxSizeMB: 1,
-          maxWidthOrHeight: 512,
-          useWebWorker: true,
-      };
-      const compressedFile = await imageCompression(file, options);
-      setImageToCrop(URL.createObjectURL(compressedFile));
-      e.target.value = ''; // Reset file input
+      const compressedFile = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 512 });
+      setImageToCrop({ 
+        src: URL.createObjectURL(compressedFile), 
+        aspect: 1, 
+        onComplete: (blob) => {
+          setCroppedLogo(blob);
+          setSettings(prev => ({ ...prev, appLogoUrl: URL.createObjectURL(blob) }));
+          setLogoRemoved(false);
+        }
+      });
+      e.target.value = '';
     }
   };
-  
-  const onCropComplete = (croppedImageBlob: Blob) => {
-      setCroppedLogo(croppedImageBlob);
-      setSettings(prev => ({ ...prev, appLogoUrl: URL.createObjectURL(croppedImageBlob) }));
-      setLogoRemoved(false);
-      setImageToCrop(null);
+
+  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      const compressedFile = await imageCompression(file, { maxSizeMB: 2, maxWidthOrHeight: 1200 });
+      setImageToCrop({ 
+        src: URL.createObjectURL(compressedFile), 
+        aspect: 16 / 6, 
+        onComplete: (blob) => {
+          setCroppedBanner(blob);
+          setSettings(prev => ({ ...prev, bannerImageUrl: URL.createObjectURL(blob) }));
+          setBannerRemoved(false);
+        }
+      });
+      e.target.value = '';
+    }
   };
+
   
   const handleRemoveLogo = () => {
     setSettings(prev => ({ ...prev, appLogoUrl: '' }));
     setCroppedLogo(null);
     setLogoRemoved(true);
+  };
+  
+  const handleRemoveBannerImage = () => {
+    setSettings(prev => ({ ...prev, bannerImageUrl: '' }));
+    setCroppedBanner(null);
+    setBannerRemoved(true);
   };
 
 
@@ -109,14 +143,24 @@ export default function AjustesPage() {
     try {
       let finalSettings = { ...settings };
 
+      // Handle Logo
       if (croppedLogo) {
         const newLogoUrl = await uploadAppLogo(croppedLogo);
         finalSettings.appLogoUrl = newLogoUrl;
-        setLogoRemoved(false); // A new logo was uploaded
       } else if (logoRemoved) {
         await deleteAppLogo();
         finalSettings.appLogoUrl = '';
       }
+      
+      // Handle Banner Image
+      if (croppedBanner) {
+        const newBannerUrl = await uploadLoginBanner(croppedBanner);
+        finalSettings.bannerImageUrl = newBannerUrl;
+      } else if (bannerRemoved) {
+        await deleteLoginBanner();
+        finalSettings.bannerImageUrl = '';
+      }
+
 
       await saveGeneralSettings(finalSettings);
       setSettings(finalSettings);
@@ -137,6 +181,9 @@ export default function AjustesPage() {
     } finally {
       setSaving(false);
       setLogoRemoved(false);
+      setBannerRemoved(false);
+      setCroppedLogo(null);
+      setCroppedBanner(null);
     }
   };
 
@@ -182,7 +229,7 @@ export default function AjustesPage() {
                     </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col sm:flex-row gap-2">
-                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={saving}>
+                    <Button type="button" variant="outline" onClick={() => logoInputRef.current?.click()} disabled={saving}>
                         <UploadCloud className="mr-2" />
                         Cambiar Logotipo
                     </Button>
@@ -193,8 +240,8 @@ export default function AjustesPage() {
                 </div>
                 <input 
                     type="file" 
-                    ref={fileInputRef} 
-                    onChange={onFileChange} 
+                    ref={logoInputRef} 
+                    onChange={handleLogoFileChange} 
                     className="hidden" 
                     accept="image/*"
                 />
@@ -202,7 +249,94 @@ export default function AjustesPage() {
             </div>
         </CardContent>
       </Card>
+      
+      <Card>
+        <CardHeader>
+            <CardTitle>Banner de Publicidad (Página de Acceso)</CardTitle>
+            <CardDescription>
+                Configura un banner que aparecerá en la página de inicio de sesión de los clientes.
+            </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+            <RadioGroup 
+                name="bannerType"
+                value={settings.bannerType} 
+                onValueChange={(value) => setSettings(prev => ({...prev, bannerType: value as any}))}
+                className="flex flex-col sm:flex-row gap-4"
+            >
+                <Label htmlFor="banner-none" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                    <RadioGroupItem value="none" id="banner-none" />
+                    Ninguno
+                </Label>
+                 <Label htmlFor="banner-text" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                    <RadioGroupItem value="text" id="banner-text" />
+                    <FileText className="h-4 w-4"/>
+                    Texto / HTML
+                </Label>
+                 <Label htmlFor="banner-image" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                    <RadioGroupItem value="image" id="banner-image" />
+                    <ImageIcon className="h-4 w-4"/>
+                    Imagen
+                </Label>
+            </RadioGroup>
 
+            {settings.bannerType === 'text' && (
+                <div className="space-y-2 animate-in fade-in">
+                    <Label htmlFor="bannerText">Contenido del Banner (puede ser HTML)</Label>
+                    <Textarea id="bannerText" name="bannerText" value={settings.bannerText} onChange={handleInputChange} rows={5} placeholder="<h3 class='text-lg font-bold'>¡Promoción Especial!</h3><p>Usa el código PROMO10 para un 10% de descuento.</p>"/>
+                     <Alert>
+                      <Info className="h-4 w-4" />
+                      <AlertDescription>
+                        Puedes usar etiquetas HTML y clases de Tailwind CSS para dar estilo al contenido.
+                      </AlertDescription>
+                    </Alert>
+                </div>
+            )}
+
+            {settings.bannerType === 'image' && (
+                <div className="space-y-4 animate-in fade-in">
+                    <div className="grid gap-2">
+                        <Label>Imagen del Banner</Label>
+                        <div className="flex items-center gap-4">
+                            <div className="w-48 h-auto aspect-[16/6] border rounded-md flex items-center justify-center bg-muted overflow-hidden">
+                                {settings.bannerImageUrl ? (
+                                    <img src={settings.bannerImageUrl} alt="Banner Preview" className="object-cover w-full h-full" />
+                                ) : (
+                                    <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                                )}
+                            </div>
+                             <div className="flex flex-col gap-2">
+                                <Button type="button" variant="outline" onClick={() => bannerInputRef.current?.click()} disabled={saving}>
+                                    <UploadCloud className="mr-2" />
+                                    Subir Imagen
+                                </Button>
+                                <Button type="button" variant="destructive" onClick={handleRemoveBannerImage} disabled={saving || !settings.bannerImageUrl}>
+                                    <Trash2 className="mr-2" />
+                                    Eliminar Imagen
+                                </Button>
+                            </div>
+                             <input 
+                                type="file" 
+                                ref={bannerInputRef} 
+                                onChange={handleBannerFileChange} 
+                                className="hidden" 
+                                accept="image/*"
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+            
+            {(settings.bannerType === 'text' || settings.bannerType === 'image') && (
+                <div className="space-y-2 animate-in fade-in">
+                    <Label htmlFor="bannerLinkUrl">URL de Enlace (Opcional)</Label>
+                    <Input id="bannerLinkUrl" name="bannerLinkUrl" value={settings.bannerLinkUrl} onChange={handleInputChange} placeholder="https://ejemplo.com/promocion"/>
+                </div>
+            )}
+
+
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -278,11 +412,17 @@ export default function AjustesPage() {
     </main>
     {imageToCrop && (
         <ImageCropper 
-            imageSrc={imageToCrop} 
-            onCropComplete={onCropComplete} 
+            imageSrc={imageToCrop.src} 
+            aspectRatio={imageToCrop.aspect}
+            onCropComplete={(blob) => {
+              imageToCrop.onComplete(blob);
+              setImageToCrop(null);
+            }} 
             onClose={() => setImageToCrop(null)}
         />
     )}
     </>
   );
 }
+
+    

@@ -10,6 +10,10 @@ export interface GeneralSettings {
   facebookUrl: string;
   twitterUrl: string;
   instagramUrl: string;
+  bannerType: 'none' | 'text' | 'image';
+  bannerText: string;
+  bannerImageUrl: string;
+  bannerLinkUrl: string;
 }
 
 // There will only be one settings document, so we can use a fixed ID.
@@ -21,7 +25,20 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
     const docSnap = await getDoc(settingsDocRef);
 
     if (docSnap.exists()) {
-        return docSnap.data() as GeneralSettings;
+        const data = docSnap.data();
+        // Return existing data and provide defaults for new fields if they don't exist
+        return {
+            appName: data.appName || 'LealtApp',
+            appLogoUrl: data.appLogoUrl || '',
+            copyright: data.copyright || `© ${new Date().getFullYear()} LealtApp. All rights reserved.`,
+            facebookUrl: data.facebookUrl || '',
+            twitterUrl: data.twitterUrl || '',
+            instagramUrl: data.instagramUrl || '',
+            bannerType: data.bannerType || 'none',
+            bannerText: data.bannerText || '',
+            bannerImageUrl: data.bannerImageUrl || '',
+            bannerLinkUrl: data.bannerLinkUrl || ''
+        };
     } else {
         // Return default/empty settings if the document doesn't exist yet
         return {
@@ -30,14 +47,20 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
             copyright: `© ${new Date().getFullYear()} LealtApp. All rights reserved.`,
             facebookUrl: '',
             twitterUrl: '',
-            instagramUrl: ''
+            instagramUrl: '',
+            bannerType: 'none',
+            bannerText: '',
+            bannerImageUrl: '',
+            bannerLinkUrl: ''
         };
     }
 };
 
 // Save or update the general settings
-export const saveGeneralSettings = async (settings: GeneralSettings): Promise<void> => {
+export const saveGeneralSettings = async (settings: Partial<GeneralSettings>): Promise<void> => {
     // setDoc with merge: true will create the document if it doesn't exist,
     // or update it if it does.
     await setDoc(settingsDocRef, settings, { merge: true });
 };
+
+    

@@ -11,8 +11,39 @@ import Link from 'next/link';
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { findCustomersByPhone, getCustomer } from '@/services/customerService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { getGeneralSettings } from '@/services/settingsService';
+import { getGeneralSettings, type GeneralSettings } from '@/services/settingsService';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+
+function PublicityBanner({ settings }: { settings: GeneralSettings }) {
+  if (settings.bannerType === 'none' || (!settings.bannerText && !settings.bannerImageUrl)) {
+    return null;
+  }
+
+  const Wrapper = settings.bannerLinkUrl ? 'a' : 'div';
+  const wrapperProps = settings.bannerLinkUrl
+    ? { href: settings.bannerLinkUrl, target: '_blank', rel: 'noopener noreferrer' }
+    : {};
+
+  return (
+    <div className="w-full max-w-sm mt-8">
+      <Wrapper {...wrapperProps} className="block group">
+        <Card className={cn(
+          "transition-all duration-300",
+          settings.bannerLinkUrl && "hover:shadow-xl hover:border-primary/50"
+        )}>
+          {settings.bannerType === 'image' && settings.bannerImageUrl ? (
+            <img src={settings.bannerImageUrl} alt="Publicidad" className="w-full h-auto rounded-lg object-cover" />
+          ) : settings.bannerType === 'text' && settings.bannerText ? (
+            <CardContent className="p-4">
+              <div dangerouslySetInnerHTML={{ __html: settings.bannerText }} />
+            </CardContent>
+          ) : null}
+        </Card>
+      </Wrapper>
+    </div>
+  );
+}
 
 export default function LoginView() {
   const [loginValue, setLoginValue] = useState('');
@@ -21,16 +52,14 @@ export default function LoginView() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [appName, setAppName] = useState('LealtApp');
-  const [appLogoUrl, setAppLogoUrl] = useState('');
+  const [settings, setSettings] = useState<GeneralSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
 
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const settings = await getGeneralSettings();
-        setAppName(settings.appName || 'LealtApp');
-        setAppLogoUrl(settings.appLogoUrl || '');
+        const fetchedSettings = await getGeneralSettings();
+        setSettings(fetchedSettings);
       } catch (error) {
         console.error("Failed to fetch app settings for login page", error);
       } finally {
@@ -107,16 +136,16 @@ export default function LoginView() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 relative">
       <div className="flex items-center gap-3 mb-8">
-         {appLogoUrl ? (
+         {settings?.appLogoUrl ? (
           <Avatar className="h-10 w-10">
-            <AvatarImage src={appLogoUrl} alt="App Logo" />
+            <AvatarImage src={settings.appLogoUrl} alt="App Logo" />
             <AvatarFallback>
                 <Award className="h-8 w-8 text-primary" />
             </AvatarFallback>
          </Avatar>
          ) : <Award className="h-10 w-10 text-primary" /> }
         <h1 className="text-4xl font-bold font-headline text-primary">
-          {appName}
+          {settings?.appName || 'LealtApp'}
         </h1>
       </div>
       <Card className="w-full max-w-sm shadow-2xl">
@@ -158,6 +187,9 @@ export default function LoginView() {
           </Button>
         </CardFooter>
       </Card>
+      
+      {settings && <PublicityBanner settings={settings} />}
+
       <p className="mt-6 text-sm text-muted-foreground">
         ¿Eres negocio? <a href="/negocio/login" className="text-primary hover:underline">Inicia sesión aquí</a>.
       </p>
@@ -172,3 +204,5 @@ export default function LoginView() {
     </div>
   );
 }
+
+    

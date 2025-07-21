@@ -10,6 +10,7 @@ import { Crop, Minus, Plus } from 'lucide-react';
 
 interface ImageCropperProps {
   imageSrc: string;
+  aspectRatio: number;
   onCropComplete: (croppedImageBlob: Blob) => void;
   onClose: () => void;
 }
@@ -18,8 +19,9 @@ interface ImageCropperProps {
 const getCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<Blob> => {
   const image = new Image();
   image.src = imageSrc;
-  await new Promise((resolve) => {
+  await new Promise((resolve, reject) => {
     image.onload = resolve;
+    image.onerror = reject;
   });
 
   const canvas = document.createElement('canvas');
@@ -58,7 +60,7 @@ const getCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<Blob> =
   });
 };
 
-export function ImageCropper({ imageSrc, onCropComplete, onClose }: ImageCropperProps) {
+export function ImageCropper({ imageSrc, aspectRatio, onCropComplete, onClose }: ImageCropperProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -90,14 +92,14 @@ export function ImageCropper({ imageSrc, onCropComplete, onClose }: ImageCropper
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Recortar Logotipo</DialogTitle>
+          <DialogTitle>Recortar Imagen</DialogTitle>
         </DialogHeader>
         <div className="relative h-96 w-full bg-muted">
           <Cropper
             image={imageSrc}
             crop={crop}
             zoom={zoom}
-            aspect={1}
+            aspect={aspectRatio}
             onCropChange={onCropChange}
             onZoomChange={onZoomChange}
             onCropComplete={handleCropComplete}
@@ -125,3 +127,5 @@ export function ImageCropper({ imageSrc, onCropComplete, onClose }: ImageCropper
     </Dialog>
   );
 }
+
+    
