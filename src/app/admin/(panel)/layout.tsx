@@ -37,12 +37,14 @@ export default function AdminPanelLayout({
       <Sidebar>
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-             <Avatar className="h-8 w-8">
-                <AvatarImage src={appLogoUrl} alt="App Logo" />
-                <AvatarFallback>
-                    <Shield className="h-5 w-5 text-primary" />
-                </AvatarFallback>
-             </Avatar>
+             {appLogoUrl ? (
+               <Avatar className="h-8 w-8">
+                  <AvatarImage src={appLogoUrl} alt="App Logo" />
+                  <AvatarFallback>
+                      <Shield className="h-5 w-5 text-primary" />
+                  </AvatarFallback>
+               </Avatar>
+             ) : <Shield className="h-8 w-8 text-primary" />}
              <h1 className="text-2xl font-bold font-headline text-primary">
                 {appName}
              </h1>

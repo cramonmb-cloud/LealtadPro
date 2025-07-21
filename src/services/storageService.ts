@@ -1,6 +1,6 @@
 
 import { storage } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 
 
 /**
@@ -17,6 +17,21 @@ export const uploadAppLogo = async (file: File | Blob): Promise<string> => {
     const snapshot = await uploadBytes(storageRef, file);
     const downloadUrl = await getDownloadURL(snapshot.ref);
     return downloadUrl;
+};
+
+/**
+ * Deletes the main application logo from Firebase Storage.
+ */
+export const deleteAppLogo = async (): Promise<void> => {
+    const storageRef = ref(storage, 'app_assets/main_logo');
+    try {
+        await deleteObject(storageRef);
+    } catch (error: any) {
+        // It's okay if the file doesn't exist, we can ignore that error.
+        if (error.code !== 'storage/object-not-found') {
+            throw error; // Re-throw other errors
+        }
+    }
 };
 
 

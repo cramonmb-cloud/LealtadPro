@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,12 +8,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Shield } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { getGeneralSettings } from '@/services/settingsService';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function AdminLogin() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const router = useRouter();
+  
+  const [appName, setAppName] = useState('LealtApp');
+  const [appLogoUrl, setAppLogoUrl] = useState('');
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const settings = await getGeneralSettings();
+        setAppName(settings.appName || 'LealtApp');
+        setAppLogoUrl(settings.appLogoUrl || '');
+      } catch (error) {
+        console.error("Failed to fetch app settings for admin login", error);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   const handleLogin = () => {
     setError('');
@@ -28,9 +46,18 @@ export default function AdminLogin() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
       <div className="flex items-center gap-3 mb-8">
-        <Shield className="h-10 w-10 text-primary" />
+        {appLogoUrl ? (
+          <Avatar className="h-10 w-10">
+            <AvatarImage src={appLogoUrl} alt="App Logo" />
+            <AvatarFallback>
+              <Shield className="h-8 w-8 text-primary" />
+            </AvatarFallback>
+          </Avatar>
+        ) : (
+          <Shield className="h-10 w-10 text-primary" />
+        )}
         <h1 className="text-4xl font-bold font-headline text-primary">
-          Panel de Administrador
+          {appName}
         </h1>
       </div>
       <Card className="w-full max-w-sm">

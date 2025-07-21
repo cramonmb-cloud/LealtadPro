@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Check, Loader2, UploadCloud, Shield } from "lucide-react";
+import { Check, Loader2, UploadCloud, Shield, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, useRef } from "react";
 import type { GeneralSettings } from "@/services/settingsService";
@@ -14,7 +14,7 @@ import { getGeneralSettings, saveGeneralSettings } from "@/services/settingsServ
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ImageCropper } from "@/components/admin/ImageCropper";
-import { uploadAppLogo } from "@/services/storageService";
+import { uploadAppLogo, deleteAppLogo } from "@/services/storageService";
 import imageCompression from "browser-image-compression";
 
 const themes = [
@@ -44,6 +44,7 @@ export default function AjustesPage() {
 
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
   const [croppedLogo, setCroppedLogo] = useState<Blob | null>(null);
+  const [logoRemoved, setLogoRemoved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -85,13 +86,21 @@ export default function AjustesPage() {
       };
       const compressedFile = await imageCompression(file, options);
       setImageToCrop(URL.createObjectURL(compressedFile));
+      e.target.value = ''; // Reset file input
     }
   };
   
   const onCropComplete = (croppedImageBlob: Blob) => {
       setCroppedLogo(croppedImageBlob);
       setSettings(prev => ({ ...prev, appLogoUrl: URL.createObjectURL(croppedImageBlob) }));
+      setLogoRemoved(false);
       setImageToCrop(null);
+  };
+  
+  const handleRemoveLogo = () => {
+    setSettings(prev => ({ ...prev, appLogoUrl: '' }));
+    setCroppedLogo(null);
+    setLogoRemoved(true);
   };
 
 
@@ -103,16 +112,20 @@ export default function AjustesPage() {
       if (croppedLogo) {
         const newLogoUrl = await uploadAppLogo(croppedLogo);
         finalSettings.appLogoUrl = newLogoUrl;
+        setLogoRemoved(false); // A new logo was uploaded
+      } else if (logoRemoved) {
+        await deleteAppLogo();
+        finalSettings.appLogoUrl = '';
       }
 
       await saveGeneralSettings(finalSettings);
-      setSettings(finalSettings); // Update state with the final URL
+      setSettings(finalSettings);
       
       toast({
         title: "Ajustes Guardados",
         description: "Los ajustes de la aplicación se han actualizado correctamente.",
       });
-       // Force a reload to reflect name/logo changes in the layout
+      // Force a reload to reflect name/logo changes in the layout
       window.location.reload();
     } catch (error) {
       console.error("Error saving settings: ", error);
@@ -123,6 +136,7 @@ export default function AjustesPage() {
       });
     } finally {
       setSaving(false);
+      setLogoRemoved(false);
     }
   };
 
@@ -167,10 +181,16 @@ export default function AjustesPage() {
                         <Shield/>
                     </AvatarFallback>
                 </Avatar>
-                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={saving}>
-                    <UploadCloud className="mr-2" />
-                    Cambiar Logotipo
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-2">
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={saving}>
+                        <UploadCloud className="mr-2" />
+                        Cambiar Logotipo
+                    </Button>
+                    <Button type="button" variant="destructive" onClick={handleRemoveLogo} disabled={saving || !settings.appLogoUrl}>
+                        <Trash2 className="mr-2" />
+                        Eliminar Logotipo
+                    </Button>
+                </div>
                 <input 
                     type="file" 
                     ref={fileInputRef} 

@@ -107,12 +107,14 @@ export default function LoginView() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 relative">
       <div className="flex items-center gap-3 mb-8">
-         <Avatar className="h-10 w-10">
+         {appLogoUrl ? (
+          <Avatar className="h-10 w-10">
             <AvatarImage src={appLogoUrl} alt="App Logo" />
             <AvatarFallback>
                 <Award className="h-8 w-8 text-primary" />
             </AvatarFallback>
          </Avatar>
+         ) : <Award className="h-10 w-10 text-primary" /> }
         <h1 className="text-4xl font-bold font-headline text-primary">
           {appName}
         </h1>
