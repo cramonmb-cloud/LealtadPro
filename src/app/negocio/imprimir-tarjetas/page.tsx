@@ -63,24 +63,24 @@ function PrintView() {
             
             <main id="print-area" className="grid grid-cols-3 gap-4 p-8 print:grid-cols-3 print:p-2 print:gap-2">
                 {codes.map(code => (
-                    <Card key={code} className="break-inside-avoid border-black border-2 rounded-lg">
-                        <CardContent className="flex flex-col items-center justify-center p-4">
+                    <Card key={code} className="break-inside-avoid border-black border-2 rounded-lg max-h-[4.5cm] flex flex-col">
+                        <CardContent className="flex flex-col items-center justify-center p-2 flex-grow">
                             {business && (
-                                <div className="flex items-center gap-2 mb-4">
-                                    <Building className="h-5 w-5"/>
-                                    <p className="font-bold text-lg text-center">{business.businessName}</p>
+                                <div className="flex items-center gap-1 mb-1">
+                                    <Building className="h-3 w-3"/>
+                                    <p className="font-bold text-xs text-center">{business.businessName}</p>
                                 </div>
                             )}
-                            <div className="bg-white p-2 rounded-md shadow-inner w-full max-w-[200px] aspect-square">
+                            <div className="bg-white p-1 rounded-md w-full max-w-[100px] aspect-square">
                                 <QRCode
                                     value={code}
-                                    size={256}
+                                    size={100}
                                     style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-                                    viewBox={`0 0 256 256`}
+                                    viewBox={`0 0 100 100`}
                                 />
                             </div>
-                            <p className="mt-4 font-mono text-2xl font-bold tracking-widest">{code}</p>
-                            <p className="text-xs text-center mt-2">
+                            <p className="mt-1 font-mono text-lg font-bold tracking-widest">{code}</p>
+                            <p className="text-[8px] text-center mt-1 leading-tight">
                                 Únete a nuestro programa de lealtad. Escanea este QR o usa el código.
                             </p>
                         </CardContent>
