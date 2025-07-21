@@ -61,7 +61,7 @@ function PrintView() {
                 </Button>
             </header>
             
-            <main id="print-area" className="grid grid-cols-2 gap-4 p-8 print:grid-cols-2 print:p-2 print:gap-2">
+            <main id="print-area" className="grid grid-cols-3 gap-4 p-8 print:grid-cols-3 print:p-2 print:gap-2">
                 {codes.map(code => (
                     <Card key={code} className="break-inside-avoid border-black border-2 rounded-lg">
                         <CardContent className="flex flex-col items-center justify-center p-4">
@@ -79,7 +79,7 @@ function PrintView() {
                                     viewBox={`0 0 256 256`}
                                 />
                             </div>
-                            <p className="mt-4 font-mono text-xl tracking-widest">{code}</p>
+                            <p className="mt-4 font-mono text-2xl font-bold tracking-widest">{code}</p>
                             <p className="text-xs text-center mt-2">
                                 Únete a nuestro programa de lealtad. Escanea este QR o usa el código.
                             </p>
@@ -97,7 +97,7 @@ function PrintView() {
                     .print\\:p-0 { padding: 0; }
                     .print\\:p-2 { padding: 0.5rem; }
                     .print\\:gap-2 { gap: 0.5rem; }
-                    .print\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                    .print\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
                 }
             `}</style>
         </div>
