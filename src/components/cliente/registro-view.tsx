@@ -125,7 +125,7 @@ export default function RegistroView() {
             )}
         </Avatar>
         <h1 className="text-4xl font-bold font-headline text-primary">
-          {businessName || 'LealtApp'}
+          {businessName || 'Lealtad App'}
         </h1>
         <p className="text-xl text-foreground">Completa tu Registro</p>
       </div>

@@ -145,7 +145,7 @@ export default function LoginView() {
          </Avatar>
          ) : <Award className="h-10 w-10 text-primary" /> }
         <h1 className="text-4xl font-bold font-headline text-primary">
-          {settings?.appName || 'LealtApp'}
+          {settings?.appName || 'Lealtad App'}
         </h1>
       </div>
       <Card className="w-full max-w-sm shadow-2xl">
@@ -204,5 +204,3 @@ export default function LoginView() {
     </div>
   );
 }
-
-    
