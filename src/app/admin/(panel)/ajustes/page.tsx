@@ -210,10 +210,10 @@ export default function AjustesPage() {
       </div>
       
       <Accordion type="multiple" className="w-full space-y-4">
-        <AccordionItem value="identity">
+        <AccordionItem value="identity" asChild>
           <Card>
-            <AccordionTrigger className="p-4 text-left">
-              <CardHeader className="p-0">
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
                 <CardTitle>Identidad de la Aplicación</CardTitle>
                 <CardDescription>
                   Configura el nombre y el logotipo que se mostrarán en toda la aplicación.
@@ -221,7 +221,7 @@ export default function AjustesPage() {
               </CardHeader>
             </AccordionTrigger>
             <AccordionContent>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 pt-6">
                 <div className="grid gap-2">
                     <Label htmlFor="appName">Nombre de la Aplicación</Label>
                     <Input id="appName" name="appName" value={settings.appName} onChange={handleInputChange} placeholder="Lealtad Pro"/>
@@ -259,10 +259,10 @@ export default function AjustesPage() {
           </Card>
         </AccordionItem>
         
-        <AccordionItem value="banner">
+        <AccordionItem value="banner" asChild>
            <Card>
-            <AccordionTrigger className="p-4 text-left">
-              <CardHeader className="p-0">
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
                   <CardTitle>Banner de Publicidad (Página de Acceso)</CardTitle>
                   <CardDescription>
                       Configura un banner que aparecerá en la página de inicio de sesión de los clientes.
@@ -270,7 +270,7 @@ export default function AjustesPage() {
               </CardHeader>
             </AccordionTrigger>
             <AccordionContent>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 pt-6">
                   <RadioGroup 
                       name="bannerType"
                       value={settings.bannerType} 
@@ -351,10 +351,10 @@ export default function AjustesPage() {
           </Card>
         </AccordionItem>
 
-        <AccordionItem value="theme">
+        <AccordionItem value="theme" asChild>
           <Card>
-            <AccordionTrigger className="p-4 text-left">
-              <CardHeader className="p-0">
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
                 <CardTitle>Tema de Color</CardTitle>
                 <CardDescription>
                   Selecciona la paleta de colores que se aplicará a toda la aplicación.
@@ -362,7 +362,7 @@ export default function AjustesPage() {
               </CardHeader>
             </AccordionTrigger>
             <AccordionContent>
-              <CardContent>
+              <CardContent className="pt-6">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {themes.map((t) => (
                     <div key={t.name}>
@@ -392,10 +392,10 @@ export default function AjustesPage() {
           </Card>
         </AccordionItem>
         
-        <AccordionItem value="footer">
+        <AccordionItem value="footer" asChild>
           <Card>
-            <AccordionTrigger className="p-4 text-left">
-              <CardHeader className="p-0">
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
                 <CardTitle>Ajustes del Pie de Página</CardTitle>
                 <CardDescription>
                   Configura los enlaces de redes sociales y el texto de copyright.
@@ -403,7 +403,7 @@ export default function AjustesPage() {
               </CardHeader>
             </AccordionTrigger>
             <AccordionContent>
-              <CardContent className="grid gap-6">
+              <CardContent className="grid gap-6 pt-6">
                 {loading ? (
                   <div className="flex items-center justify-center h-24">
                     <Loader2 className="h-6 w-6 animate-spin" /> Cargando...
