@@ -118,13 +118,13 @@ export default function LoginView() {
         </h1>
       </div>
       <Card className="w-full max-w-sm shadow-2xl">
-        <CardHeader>
+        <CardHeader className="text-center">
           <CardTitle className="text-2xl font-headline">Acceso Cliente</CardTitle>
           <CardDescription>
             Ingresa tu código de tarjeta o número de celular para continuar.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid gap-4 text-center">
            {error && (
              <Alert variant="destructive">
                <AlertTitle>Error de Acceso</AlertTitle>
@@ -138,13 +138,14 @@ export default function LoginView() {
             <Input 
               id="customer-id" 
               type="tel" 
-              placeholder="Ej: 5512345678 o 123456" 
+              placeholder="123456" 
               required 
               value={loginValue}
               onChange={(e) => setLoginValue(e.target.value.replace(/\D/g, ''))}
               onKeyPress={(e) => e.key === 'Enter' && !loading && handleLogin()}
               disabled={loading}
               suppressHydrationWarning={true}
+              className="h-14 text-3xl text-center font-mono tracking-widest"
             />
           </div>
         </CardContent>
