@@ -20,6 +20,9 @@ export interface GeneralSettings {
   businessBannerText: string;
   businessBannerImageUrl: string;
   businessBannerLinkUrl: string;
+  // PWA fields
+  pwaIcon192Url?: string;
+  pwaIcon512Url?: string;
 }
 
 // There will only be one settings document, so we can use a fixed ID.
@@ -47,7 +50,9 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
             businessBannerType: data.businessBannerType || 'none',
             businessBannerText: data.businessBannerText || '',
             businessBannerImageUrl: data.businessBannerImageUrl || '',
-            businessBannerLinkUrl: data.businessBannerLinkUrl || ''
+            businessBannerLinkUrl: data.businessBannerLinkUrl || '',
+            pwaIcon192Url: data.pwaIcon192Url || '',
+            pwaIcon512Url: data.pwaIcon512Url || '',
         };
     } else {
         // Return default/empty settings if the document doesn't exist yet
@@ -65,7 +70,9 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
             businessBannerType: 'none',
             businessBannerText: '',
             businessBannerImageUrl: '',
-            businessBannerLinkUrl: ''
+            businessBannerLinkUrl: '',
+            pwaIcon192Url: '',
+            pwaIcon512Url: '',
         };
     }
 };

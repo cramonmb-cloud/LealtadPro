@@ -129,3 +129,31 @@ export const uploadBusinessLogo = async (businessId: string, file: File | Blob):
 
     return downloadUrl;
 };
+
+/**
+ * Uploads a PWA icon to a fixed path in Firebase Storage.
+ * @param size The size of the icon (e.g., 192 or 512).
+ * @param file The file (Blob) to upload.
+ * @returns The public download URL of the uploaded image.
+ */
+export const uploadPwaIcon = async (size: 192 | 512, file: File | Blob): Promise<string> => {
+    if (!file) throw new Error("File is required for PWA icon upload.");
+    const storageRef = ref(storage, `app_assets/pwa_icon_${size}x${size}`);
+    const snapshot = await uploadBytes(storageRef, file);
+    return await getDownloadURL(snapshot.ref);
+};
+
+/**
+ * Deletes a PWA icon from Firebase Storage.
+ * @param size The size of the icon to delete.
+ */
+export const deletePwaIcon = async (size: 192 | 512): Promise<void> => {
+    const storageRef = ref(storage, `app_assets/pwa_icon_${size}x${size}`);
+    try {
+        await deleteObject(storageRef);
+    } catch (error: any) {
+        if (error.code !== 'storage/object-not-found') {
+            throw error;
+        }
+    }
+};

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Check, Loader2, UploadCloud, Shield, Trash2, Info, Image as ImageIcon, FileText } from "lucide-react";
+import { Check, Loader2, UploadCloud, Shield, Trash2, Info, Image as ImageIcon, FileText, AppWindow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, useRef } from "react";
 import type { GeneralSettings } from "@/services/settingsService";
@@ -14,7 +14,12 @@ import { getGeneralSettings, saveGeneralSettings } from "@/services/settingsServ
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ImageCropper } from "@/components/admin/ImageCropper";
-import { uploadAppLogo, deleteAppLogo, uploadClientLoginBanner, deleteClientLoginBanner, uploadBusinessLoginBanner, deleteBusinessLoginBanner } from "@/services/storageService";
+import { 
+  uploadAppLogo, deleteAppLogo, 
+  uploadClientLoginBanner, deleteClientLoginBanner, 
+  uploadBusinessLoginBanner, deleteBusinessLoginBanner,
+  uploadPwaIcon, deletePwaIcon
+} from "@/services/storageService";
 import imageCompression from "browser-image-compression";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,7 +54,9 @@ export default function AjustesPage() {
     businessBannerType: 'none',
     businessBannerText: '',
     businessBannerImageUrl: '',
-    businessBannerLinkUrl: ''
+    businessBannerLinkUrl: '',
+    pwaIcon192Url: '',
+    pwaIcon512Url: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -71,6 +78,14 @@ export default function AjustesPage() {
   const [croppedBusinessBanner, setCroppedBusinessBanner] = useState<Blob | null>(null);
   const [businessBannerRemoved, setBusinessBannerRemoved] = useState(false);
   const businessBannerInputRef = useRef<HTMLInputElement>(null);
+
+  // PWA Icons state
+  const [croppedPwaIcon192, setCroppedPwaIcon192] = useState<Blob | null>(null);
+  const [pwaIcon192Removed, setPwaIcon192Removed] = useState(false);
+  const pwaIcon192InputRef = useRef<HTMLInputElement>(null);
+  const [croppedPwaIcon512, setCroppedPwaIcon512] = useState<Blob | null>(null);
+  const [pwaIcon512Removed, setPwaIcon512Removed] = useState(false);
+  const pwaIcon512InputRef = useRef<HTMLInputElement>(null);
 
 
   useEffect(() => {
@@ -119,6 +134,30 @@ export default function AjustesPage() {
     }
   };
   
+  const handlePwaIconFileChange = async (e: React.ChangeEvent<HTMLInputElement>, size: 192 | 512) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      const compressedFile = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: size });
+      setImageToCrop({ 
+        src: URL.createObjectURL(compressedFile), 
+        aspect: 1, 
+        onComplete: (blob) => {
+          if (size === 192) {
+            setCroppedPwaIcon192(blob);
+            setSettings(prev => ({ ...prev, pwaIcon192Url: URL.createObjectURL(blob) }));
+            setPwaIcon192Removed(false);
+          } else {
+            setCroppedPwaIcon512(blob);
+            setSettings(prev => ({ ...prev, pwaIcon512Url: URL.createObjectURL(blob) }));
+            setPwaIcon512Removed(false);
+          }
+        }
+      });
+      e.target.value = '';
+    }
+  };
+
+
   const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>, bannerType: 'client' | 'business') => {
     if (e.target.files && e.target.files.length > 0) {
         const file = e.target.files[0];
@@ -148,6 +187,18 @@ export default function AjustesPage() {
     setCroppedLogo(null);
     setLogoRemoved(true);
   };
+
+  const handleRemovePwaIcon = (size: 192 | 512) => {
+    if (size === 192) {
+      setSettings(prev => ({ ...prev, pwaIcon192Url: '' }));
+      setCroppedPwaIcon192(null);
+      setPwaIcon192Removed(true);
+    } else {
+      setSettings(prev => ({ ...prev, pwaIcon512Url: '' }));
+      setCroppedPwaIcon512(null);
+      setPwaIcon512Removed(true);
+    }
+  };
   
   const handleRemoveBannerImage = (bannerType: 'client' | 'business') => {
       if (bannerType === 'client') {
@@ -167,6 +218,7 @@ export default function AjustesPage() {
     try {
       let finalSettings = { ...settings };
 
+      // Logo
       if (croppedLogo) {
         finalSettings.appLogoUrl = await uploadAppLogo(croppedLogo);
       } else if (logoRemoved) {
@@ -174,6 +226,7 @@ export default function AjustesPage() {
         finalSettings.appLogoUrl = '';
       }
       
+      // Client Banner
       if (croppedClientBanner) {
         finalSettings.clientBannerImageUrl = await uploadClientLoginBanner(croppedClientBanner);
       } else if (clientBannerRemoved) {
@@ -181,6 +234,7 @@ export default function AjustesPage() {
         finalSettings.clientBannerImageUrl = '';
       }
       
+      // Business Banner
       if (croppedBusinessBanner) {
         finalSettings.businessBannerImageUrl = await uploadBusinessLoginBanner(croppedBusinessBanner);
       } else if (businessBannerRemoved) {
@@ -188,6 +242,19 @@ export default function AjustesPage() {
         finalSettings.businessBannerImageUrl = '';
       }
 
+      // PWA Icons
+      if (croppedPwaIcon192) {
+        finalSettings.pwaIcon192Url = await uploadPwaIcon(192, croppedPwaIcon192);
+      } else if (pwaIcon192Removed) {
+        await deletePwaIcon(192);
+        finalSettings.pwaIcon192Url = '';
+      }
+      if (croppedPwaIcon512) {
+        finalSettings.pwaIcon512Url = await uploadPwaIcon(512, croppedPwaIcon512);
+      } else if (pwaIcon512Removed) {
+        await deletePwaIcon(512);
+        finalSettings.pwaIcon512Url = '';
+      }
 
       await saveGeneralSettings(finalSettings);
       setSettings(finalSettings);
@@ -212,6 +279,10 @@ export default function AjustesPage() {
       setCroppedLogo(null);
       setCroppedClientBanner(null);
       setCroppedBusinessBanner(null);
+      setCroppedPwaIcon192(null);
+      setPwaIcon192Removed(false);
+      setCroppedPwaIcon512(null);
+      setPwaIcon512Removed(false);
     }
   };
 
@@ -469,6 +540,67 @@ export default function AjustesPage() {
           </Card>
         </AccordionItem>
         
+        <AccordionItem value="pwa" asChild>
+          <Card>
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
+                <CardTitle>Ajustes de PWA (App Instalable)</CardTitle>
+                <CardDescription>
+                  Configura los iconos para que los usuarios instalen la app en sus dispositivos.
+                </CardDescription>
+              </CardHeader>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="space-y-6 pt-6">
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    Estos iconos son necesarios para que la aplicación se pueda "instalar" en la pantalla de inicio de los teléfonos. Asegúrate de que sean de buena calidad y formato PNG.
+                  </AlertDescription>
+                </Alert>
+                <div className="grid md:grid-cols-2 gap-8">
+                  <div className="grid gap-2">
+                    <Label>Icono 192x192</Label>
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-16 w-16 rounded-md">
+                        <AvatarImage src={settings.pwaIcon192Url} alt="PWA Icon 192x192" />
+                        <AvatarFallback className="rounded-md"><AppWindow /></AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col gap-2">
+                        <Button type="button" variant="outline" onClick={() => pwaIcon192InputRef.current?.click()} disabled={saving}>
+                          <UploadCloud className="mr-2" /> Subir Icono
+                        </Button>
+                        <Button type="button" variant="destructive" onClick={() => handleRemovePwaIcon(192)} disabled={saving || !settings.pwaIcon192Url}>
+                          <Trash2 className="mr-2" /> Eliminar
+                        </Button>
+                      </div>
+                      <input type="file" ref={pwaIcon192InputRef} onChange={(e) => handlePwaIconFileChange(e, 192)} className="hidden" accept="image/png" />
+                    </div>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Icono 512x512</Label>
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-16 w-16 rounded-md">
+                        <AvatarImage src={settings.pwaIcon512Url} alt="PWA Icon 512x512" />
+                        <AvatarFallback className="rounded-md"><AppWindow /></AvatarFallback>
+                      </Avatar>
+                       <div className="flex flex-col gap-2">
+                        <Button type="button" variant="outline" onClick={() => pwaIcon512InputRef.current?.click()} disabled={saving}>
+                          <UploadCloud className="mr-2" /> Subir Icono
+                        </Button>
+                        <Button type="button" variant="destructive" onClick={() => handleRemovePwaIcon(512)} disabled={saving || !settings.pwaIcon512Url}>
+                          <Trash2 className="mr-2" /> Eliminar
+                        </Button>
+                      </div>
+                      <input type="file" ref={pwaIcon512InputRef} onChange={(e) => handlePwaIconFileChange(e, 512)} className="hidden" accept="image/png" />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
+
         <AccordionItem value="footer" asChild>
           <Card>
             <AccordionTrigger>
