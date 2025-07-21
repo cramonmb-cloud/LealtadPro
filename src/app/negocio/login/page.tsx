@@ -15,13 +15,18 @@ import { getGeneralSettings } from '@/services/settingsService';
 import { cn } from '@/lib/utils';
 
 function PublicityBanner({ settings }: { settings: GeneralSettings }) {
-  if (settings.bannerType === 'none' || (!settings.bannerText && !settings.bannerImageUrl)) {
+  const bannerType = settings.businessBannerType;
+  const bannerText = settings.businessBannerText;
+  const bannerImageUrl = settings.businessBannerImageUrl;
+  const bannerLinkUrl = settings.businessBannerLinkUrl;
+
+  if (bannerType === 'none' || (!bannerText && !bannerImageUrl)) {
     return null;
   }
 
-  const Wrapper = settings.bannerLinkUrl ? 'a' : 'div';
-  const wrapperProps = settings.bannerLinkUrl
-    ? { href: settings.bannerLinkUrl, target: '_blank', rel: 'noopener noreferrer' }
+  const Wrapper = bannerLinkUrl ? 'a' : 'div';
+  const wrapperProps = bannerLinkUrl
+    ? { href: bannerLinkUrl, target: '_blank', rel: 'noopener noreferrer' }
     : {};
 
   return (
@@ -29,13 +34,13 @@ function PublicityBanner({ settings }: { settings: GeneralSettings }) {
       <Wrapper {...wrapperProps} className="block group">
         <Card className={cn(
           "transition-all duration-300",
-          settings.bannerLinkUrl && "hover:shadow-xl hover:border-primary/50"
+          bannerLinkUrl && "hover:shadow-xl hover:border-primary/50"
         )}>
-          {settings.bannerType === 'image' && settings.bannerImageUrl ? (
-            <img src={settings.bannerImageUrl} alt="Publicidad" className="w-full h-auto rounded-lg object-cover" />
-          ) : settings.bannerType === 'text' && settings.bannerText ? (
+          {bannerType === 'image' && bannerImageUrl ? (
+            <img src={bannerImageUrl} alt="Publicidad" className="w-full h-auto rounded-lg object-cover" />
+          ) : bannerType === 'text' && bannerText ? (
             <CardContent className="p-4">
-              <div dangerouslySetInnerHTML={{ __html: settings.bannerText }} />
+              <div dangerouslySetInnerHTML={{ __html: bannerText }} />
             </CardContent>
           ) : null}
         </Card>

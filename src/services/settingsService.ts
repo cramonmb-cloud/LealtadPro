@@ -10,10 +10,16 @@ export interface GeneralSettings {
   facebookUrl: string;
   twitterUrl: string;
   instagramUrl: string;
-  bannerType: 'none' | 'text' | 'image';
-  bannerText: string;
-  bannerImageUrl: string;
-  bannerLinkUrl: string;
+  // Client banner fields
+  clientBannerType: 'none' | 'text' | 'image';
+  clientBannerText: string;
+  clientBannerImageUrl: string;
+  clientBannerLinkUrl: string;
+  // Business banner fields
+  businessBannerType: 'none' | 'text' | 'image';
+  businessBannerText: string;
+  businessBannerImageUrl: string;
+  businessBannerLinkUrl: string;
 }
 
 // There will only be one settings document, so we can use a fixed ID.
@@ -34,10 +40,14 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
             facebookUrl: data.facebookUrl || '',
             twitterUrl: data.twitterUrl || '',
             instagramUrl: data.instagramUrl || '',
-            bannerType: data.bannerType || 'none',
-            bannerText: data.bannerText || '',
-            bannerImageUrl: data.bannerImageUrl || '',
-            bannerLinkUrl: data.bannerLinkUrl || ''
+            clientBannerType: data.clientBannerType || 'none',
+            clientBannerText: data.clientBannerText || '',
+            clientBannerImageUrl: data.clientBannerImageUrl || '',
+            clientBannerLinkUrl: data.clientBannerLinkUrl || '',
+            businessBannerType: data.businessBannerType || 'none',
+            businessBannerText: data.businessBannerText || '',
+            businessBannerImageUrl: data.businessBannerImageUrl || '',
+            businessBannerLinkUrl: data.businessBannerLinkUrl || ''
         };
     } else {
         // Return default/empty settings if the document doesn't exist yet
@@ -48,10 +58,14 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
             facebookUrl: '',
             twitterUrl: '',
             instagramUrl: '',
-            bannerType: 'none',
-            bannerText: '',
-            bannerImageUrl: '',
-            bannerLinkUrl: ''
+            clientBannerType: 'none',
+            clientBannerText: '',
+            clientBannerImageUrl: '',
+            clientBannerLinkUrl: '',
+            businessBannerType: 'none',
+            businessBannerText: '',
+            businessBannerImageUrl: '',
+            businessBannerLinkUrl: ''
         };
     }
 };
@@ -62,5 +76,3 @@ export const saveGeneralSettings = async (settings: Partial<GeneralSettings>): P
     // or update it if it does.
     await setDoc(settingsDocRef, settings, { merge: true });
 };
-
-    

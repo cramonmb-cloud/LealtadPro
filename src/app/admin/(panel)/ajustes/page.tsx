@@ -14,7 +14,7 @@ import { getGeneralSettings, saveGeneralSettings } from "@/services/settingsServ
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ImageCropper } from "@/components/admin/ImageCropper";
-import { uploadAppLogo, deleteAppLogo, uploadLoginBanner, deleteLoginBanner } from "@/services/storageService";
+import { uploadAppLogo, deleteAppLogo, uploadClientLoginBanner, deleteClientLoginBanner, uploadBusinessLoginBanner, deleteBusinessLoginBanner } from "@/services/storageService";
 import imageCompression from "browser-image-compression";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,10 +42,14 @@ export default function AjustesPage() {
     facebookUrl: '',
     twitterUrl: '',
     instagramUrl: '',
-    bannerType: 'none',
-    bannerText: '',
-    bannerImageUrl: '',
-    bannerLinkUrl: ''
+    clientBannerType: 'none',
+    clientBannerText: '',
+    clientBannerImageUrl: '',
+    clientBannerLinkUrl: '',
+    businessBannerType: 'none',
+    businessBannerText: '',
+    businessBannerImageUrl: '',
+    businessBannerLinkUrl: ''
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,10 +62,16 @@ export default function AjustesPage() {
   const [logoRemoved, setLogoRemoved] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
-  // Banner state
-  const [croppedBanner, setCroppedBanner] = useState<Blob | null>(null);
-  const [bannerRemoved, setBannerRemoved] = useState(false);
-  const bannerInputRef = useRef<HTMLInputElement>(null);
+  // Client Banner state
+  const [croppedClientBanner, setCroppedClientBanner] = useState<Blob | null>(null);
+  const [clientBannerRemoved, setClientBannerRemoved] = useState(false);
+  const clientBannerInputRef = useRef<HTMLInputElement>(null);
+  
+  // Business Banner state
+  const [croppedBusinessBanner, setCroppedBusinessBanner] = useState<Blob | null>(null);
+  const [businessBannerRemoved, setBusinessBannerRemoved] = useState(false);
+  const businessBannerInputRef = useRef<HTMLInputElement>(null);
+
 
   useEffect(() => {
     setIsMounted(true);
@@ -108,21 +118,27 @@ export default function AjustesPage() {
       e.target.value = '';
     }
   };
-
-  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  
+  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>, bannerType: 'client' | 'business') => {
     if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      const compressedFile = await imageCompression(file, { maxSizeMB: 2, maxWidthOrHeight: 1200 });
-      setImageToCrop({ 
-        src: URL.createObjectURL(compressedFile), 
-        aspect: 16 / 6, 
-        onComplete: (blob) => {
-          setCroppedBanner(blob);
-          setSettings(prev => ({ ...prev, bannerImageUrl: URL.createObjectURL(blob) }));
-          setBannerRemoved(false);
-        }
-      });
-      e.target.value = '';
+        const file = e.target.files[0];
+        const compressedFile = await imageCompression(file, { maxSizeMB: 2, maxWidthOrHeight: 1200 });
+        setImageToCrop({
+            src: URL.createObjectURL(compressedFile),
+            aspect: 16 / 6,
+            onComplete: (blob) => {
+                if (bannerType === 'client') {
+                    setCroppedClientBanner(blob);
+                    setSettings(prev => ({ ...prev, clientBannerImageUrl: URL.createObjectURL(blob) }));
+                    setClientBannerRemoved(false);
+                } else {
+                    setCroppedBusinessBanner(blob);
+                    setSettings(prev => ({ ...prev, businessBannerImageUrl: URL.createObjectURL(blob) }));
+                    setBusinessBannerRemoved(false);
+                }
+            }
+        });
+        e.target.value = '';
     }
   };
 
@@ -133,10 +149,16 @@ export default function AjustesPage() {
     setLogoRemoved(true);
   };
   
-  const handleRemoveBannerImage = () => {
-    setSettings(prev => ({ ...prev, bannerImageUrl: '' }));
-    setCroppedBanner(null);
-    setBannerRemoved(true);
+  const handleRemoveBannerImage = (bannerType: 'client' | 'business') => {
+      if (bannerType === 'client') {
+        setSettings(prev => ({ ...prev, clientBannerImageUrl: '' }));
+        setCroppedClientBanner(null);
+        setClientBannerRemoved(true);
+      } else {
+        setSettings(prev => ({ ...prev, businessBannerImageUrl: '' }));
+        setCroppedBusinessBanner(null);
+        setBusinessBannerRemoved(true);
+      }
   };
 
 
@@ -145,22 +167,25 @@ export default function AjustesPage() {
     try {
       let finalSettings = { ...settings };
 
-      // Handle Logo
       if (croppedLogo) {
-        const newLogoUrl = await uploadAppLogo(croppedLogo);
-        finalSettings.appLogoUrl = newLogoUrl;
+        finalSettings.appLogoUrl = await uploadAppLogo(croppedLogo);
       } else if (logoRemoved) {
         await deleteAppLogo();
         finalSettings.appLogoUrl = '';
       }
       
-      // Handle Banner Image
-      if (croppedBanner) {
-        const newBannerUrl = await uploadLoginBanner(croppedBanner);
-        finalSettings.bannerImageUrl = newBannerUrl;
-      } else if (bannerRemoved) {
-        await deleteLoginBanner();
-        finalSettings.bannerImageUrl = '';
+      if (croppedClientBanner) {
+        finalSettings.clientBannerImageUrl = await uploadClientLoginBanner(croppedClientBanner);
+      } else if (clientBannerRemoved) {
+        await deleteClientLoginBanner();
+        finalSettings.clientBannerImageUrl = '';
+      }
+      
+      if (croppedBusinessBanner) {
+        finalSettings.businessBannerImageUrl = await uploadBusinessLoginBanner(croppedBusinessBanner);
+      } else if (businessBannerRemoved) {
+        await deleteBusinessLoginBanner();
+        finalSettings.businessBannerImageUrl = '';
       }
 
 
@@ -171,7 +196,6 @@ export default function AjustesPage() {
         title: "Ajustes Guardados",
         description: "Los ajustes de la aplicación se han actualizado correctamente.",
       });
-      // Force a reload to reflect name/logo changes in the layout
       window.location.reload();
     } catch (error) {
       console.error("Error saving settings: ", error);
@@ -183,9 +207,11 @@ export default function AjustesPage() {
     } finally {
       setSaving(false);
       setLogoRemoved(false);
-      setBannerRemoved(false);
+      setClientBannerRemoved(false);
+      setBusinessBannerRemoved(false);
       setCroppedLogo(null);
-      setCroppedBanner(null);
+      setCroppedClientBanner(null);
+      setCroppedBusinessBanner(null);
     }
   };
 
@@ -259,44 +285,44 @@ export default function AjustesPage() {
           </Card>
         </AccordionItem>
         
-        <AccordionItem value="banner" asChild>
+        <AccordionItem value="client-banner" asChild>
            <Card>
             <AccordionTrigger>
               <CardHeader className="text-left p-0">
-                  <CardTitle>Banner de Publicidad (Página de Acceso)</CardTitle>
+                  <CardTitle>Banner de Acceso (Clientes)</CardTitle>
                   <CardDescription>
-                      Configura un banner que aparecerá en la página de inicio de sesión de los clientes.
+                      Configura un banner para la página de inicio de sesión de los clientes.
                   </CardDescription>
               </CardHeader>
             </AccordionTrigger>
             <AccordionContent>
               <CardContent className="space-y-6 pt-6">
                   <RadioGroup 
-                      name="bannerType"
-                      value={settings.bannerType} 
-                      onValueChange={(value) => setSettings(prev => ({...prev, bannerType: value as any}))}
+                      name="clientBannerType"
+                      value={settings.clientBannerType} 
+                      onValueChange={(value) => setSettings(prev => ({...prev, clientBannerType: value as any}))}
                       className="flex flex-col sm:flex-row gap-4"
                   >
-                      <Label htmlFor="banner-none" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
-                          <RadioGroupItem value="none" id="banner-none" />
+                      <Label htmlFor="client-banner-none" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                          <RadioGroupItem value="none" id="client-banner-none" />
                           Ninguno
                       </Label>
-                       <Label htmlFor="banner-text" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
-                          <RadioGroupItem value="text" id="banner-text" />
+                       <Label htmlFor="client-banner-text" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                          <RadioGroupItem value="text" id="client-banner-text" />
                           <FileText className="h-4 w-4"/>
                           Texto / HTML
                       </Label>
-                       <Label htmlFor="banner-image" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
-                          <RadioGroupItem value="image" id="banner-image" />
+                       <Label htmlFor="client-banner-image" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                          <RadioGroupItem value="image" id="client-banner-image" />
                           <ImageIcon className="h-4 w-4"/>
                           Imagen
                       </Label>
                   </RadioGroup>
 
-                  {settings.bannerType === 'text' && (
+                  {settings.clientBannerType === 'text' && (
                       <div className="space-y-2 animate-in fade-in">
-                          <Label htmlFor="bannerText">Contenido del Banner (puede ser HTML)</Label>
-                          <Textarea id="bannerText" name="bannerText" value={settings.bannerText} onChange={handleInputChange} rows={5} placeholder="<h3 class='text-lg font-bold'>¡Promoción Especial!</h3><p>Usa el código PROMO10 para un 10% de descuento.</p>"/>
+                          <Label htmlFor="clientBannerText">Contenido del Banner (puede ser HTML)</Label>
+                          <Textarea id="clientBannerText" name="clientBannerText" value={settings.clientBannerText} onChange={handleInputChange} rows={5} placeholder="<h3 class='text-lg font-bold'>¡Promoción Especial!</h3><p>Usa el código PROMO10 para un 10% de descuento.</p>"/>
                            <Alert>
                             <Info className="h-4 w-4" />
                             <AlertDescription>
@@ -306,32 +332,32 @@ export default function AjustesPage() {
                       </div>
                   )}
 
-                  {settings.bannerType === 'image' && (
+                  {settings.clientBannerType === 'image' && (
                       <div className="space-y-4 animate-in fade-in">
                           <div className="grid gap-2">
                               <Label>Imagen del Banner</Label>
                               <div className="flex items-center gap-4">
                                   <div className="w-48 h-auto aspect-[16/6] border rounded-md flex items-center justify-center bg-muted overflow-hidden">
-                                      {settings.bannerImageUrl ? (
-                                          <img src={settings.bannerImageUrl} alt="Banner Preview" className="object-cover w-full h-full" />
+                                      {settings.clientBannerImageUrl ? (
+                                          <img src={settings.clientBannerImageUrl} alt="Banner Preview" className="object-cover w-full h-full" />
                                       ) : (
                                           <ImageIcon className="h-8 w-8 text-muted-foreground" />
                                       )}
                                   </div>
                                    <div className="flex flex-col gap-2">
-                                      <Button type="button" variant="outline" onClick={() => bannerInputRef.current?.click()} disabled={saving}>
+                                      <Button type="button" variant="outline" onClick={() => clientBannerInputRef.current?.click()} disabled={saving}>
                                           <UploadCloud className="mr-2" />
                                           Subir Imagen
                                       </Button>
-                                      <Button type="button" variant="destructive" onClick={handleRemoveBannerImage} disabled={saving || !settings.bannerImageUrl}>
+                                      <Button type="button" variant="destructive" onClick={() => handleRemoveBannerImage('client')} disabled={saving || !settings.clientBannerImageUrl}>
                                           <Trash2 className="mr-2" />
                                           Eliminar Imagen
                                       </Button>
                                   </div>
                                    <input 
                                       type="file" 
-                                      ref={bannerInputRef} 
-                                      onChange={handleBannerFileChange} 
+                                      ref={clientBannerInputRef} 
+                                      onChange={(e) => handleBannerFileChange(e, 'client')} 
                                       className="hidden" 
                                       accept="image/*"
                                   />
@@ -340,10 +366,102 @@ export default function AjustesPage() {
                       </div>
                   )}
                   
-                  {(settings.bannerType === 'text' || settings.bannerType === 'image') && (
+                  {(settings.clientBannerType === 'text' || settings.clientBannerType === 'image') && (
                       <div className="space-y-2 animate-in fade-in">
-                          <Label htmlFor="bannerLinkUrl">URL de Enlace (Opcional)</Label>
-                          <Input id="bannerLinkUrl" name="bannerLinkUrl" value={settings.bannerLinkUrl} onChange={handleInputChange} placeholder="https://ejemplo.com/promocion"/>
+                          <Label htmlFor="clientBannerLinkUrl">URL de Enlace (Opcional)</Label>
+                          <Input id="clientBannerLinkUrl" name="clientBannerLinkUrl" value={settings.clientBannerLinkUrl} onChange={handleInputChange} placeholder="https://ejemplo.com/promocion"/>
+                      </div>
+                  )}
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
+        
+        <AccordionItem value="business-banner" asChild>
+           <Card>
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
+                  <CardTitle>Banner de Acceso (Negocios)</CardTitle>
+                  <CardDescription>
+                      Configura un banner para la página de inicio de sesión de los negocios.
+                  </CardDescription>
+              </CardHeader>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="space-y-6 pt-6">
+                  <RadioGroup 
+                      name="businessBannerType"
+                      value={settings.businessBannerType} 
+                      onValueChange={(value) => setSettings(prev => ({...prev, businessBannerType: value as any}))}
+                      className="flex flex-col sm:flex-row gap-4"
+                  >
+                      <Label htmlFor="business-banner-none" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                          <RadioGroupItem value="none" id="business-banner-none" />
+                          Ninguno
+                      </Label>
+                       <Label htmlFor="business-banner-text" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                          <RadioGroupItem value="text" id="business-banner-text" />
+                          <FileText className="h-4 w-4"/>
+                          Texto / HTML
+                      </Label>
+                       <Label htmlFor="business-banner-image" className="border rounded-md p-4 flex items-center gap-3 cursor-pointer has-[input:checked]:ring-2 has-[input:checked]:ring-primary">
+                          <RadioGroupItem value="image" id="business-banner-image" />
+                          <ImageIcon className="h-4 w-4"/>
+                          Imagen
+                      </Label>
+                  </RadioGroup>
+
+                  {settings.businessBannerType === 'text' && (
+                      <div className="space-y-2 animate-in fade-in">
+                          <Label htmlFor="businessBannerText">Contenido del Banner (puede ser HTML)</Label>
+                          <Textarea id="businessBannerText" name="businessBannerText" value={settings.businessBannerText} onChange={handleInputChange} rows={5} placeholder="<h3 class='text-lg font-bold'>¡Noticias para Negocios!</h3><p>Ahora puedes configurar tarjetas de lealtad por visitas.</p>"/>
+                           <Alert>
+                            <Info className="h-4 w-4" />
+                            <AlertDescription>
+                              Puedes usar etiquetas HTML y clases de Tailwind CSS para dar estilo al contenido.
+                            </AlertDescription>
+                          </Alert>
+                      </div>
+                  )}
+
+                  {settings.businessBannerType === 'image' && (
+                      <div className="space-y-4 animate-in fade-in">
+                          <div className="grid gap-2">
+                              <Label>Imagen del Banner</Label>
+                              <div className="flex items-center gap-4">
+                                  <div className="w-48 h-auto aspect-[16/6] border rounded-md flex items-center justify-center bg-muted overflow-hidden">
+                                      {settings.businessBannerImageUrl ? (
+                                          <img src={settings.businessBannerImageUrl} alt="Banner Preview" className="object-cover w-full h-full" />
+                                      ) : (
+                                          <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                                      )}
+                                  </div>
+                                   <div className="flex flex-col gap-2">
+                                      <Button type="button" variant="outline" onClick={() => businessBannerInputRef.current?.click()} disabled={saving}>
+                                          <UploadCloud className="mr-2" />
+                                          Subir Imagen
+                                      </Button>
+                                      <Button type="button" variant="destructive" onClick={() => handleRemoveBannerImage('business')} disabled={saving || !settings.businessBannerImageUrl}>
+                                          <Trash2 className="mr-2" />
+                                          Eliminar Imagen
+                                      </Button>
+                                  </div>
+                                   <input 
+                                      type="file" 
+                                      ref={businessBannerInputRef} 
+                                      onChange={(e) => handleBannerFileChange(e, 'business')} 
+                                      className="hidden" 
+                                      accept="image/*"
+                                  />
+                              </div>
+                          </div>
+                      </div>
+                  )}
+                  
+                  {(settings.businessBannerType === 'text' || settings.businessBannerType === 'image') && (
+                      <div className="space-y-2 animate-in fade-in">
+                          <Label htmlFor="businessBannerLinkUrl">URL de Enlace (Opcional)</Label>
+                          <Input id="businessBannerLinkUrl" name="businessBannerLinkUrl" value={settings.businessBannerLinkUrl} onChange={handleInputChange} placeholder="https://ejemplo.com/novedades"/>
                       </div>
                   )}
               </CardContent>

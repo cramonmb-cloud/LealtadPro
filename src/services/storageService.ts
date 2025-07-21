@@ -35,22 +35,48 @@ export const deleteAppLogo = async (): Promise<void> => {
 };
 
 /**
- * Uploads the login page banner image.
+ * Uploads the client login page banner image.
  * @param file The file (Blob) to upload.
  * @returns The public download URL of the uploaded image.
  */
-export const uploadLoginBanner = async (file: File | Blob): Promise<string> => {
+export const uploadClientLoginBanner = async (file: File | Blob): Promise<string> => {
     if (!file) throw new Error("File is required for banner upload.");
-    const storageRef = ref(storage, 'app_assets/login_banner');
+    const storageRef = ref(storage, 'app_assets/client_login_banner');
     const snapshot = await uploadBytes(storageRef, file);
     return await getDownloadURL(snapshot.ref);
 };
 
 /**
- * Deletes the login page banner image from Firebase Storage.
+ * Deletes the client login page banner image from Firebase Storage.
  */
-export const deleteLoginBanner = async (): Promise<void> => {
-    const storageRef = ref(storage, 'app_assets/login_banner');
+export const deleteClientLoginBanner = async (): Promise<void> => {
+    const storageRef = ref(storage, 'app_assets/client_login_banner');
+    try {
+        await deleteObject(storageRef);
+    } catch (error: any) {
+        if (error.code !== 'storage/object-not-found') {
+            throw error;
+        }
+    }
+};
+
+/**
+ * Uploads the business login page banner image.
+ * @param file The file (Blob) to upload.
+ * @returns The public download URL of the uploaded image.
+ */
+export const uploadBusinessLoginBanner = async (file: File | Blob): Promise<string> => {
+    if (!file) throw new Error("File is required for banner upload.");
+    const storageRef = ref(storage, 'app_assets/business_login_banner');
+    const snapshot = await uploadBytes(storageRef, file);
+    return await getDownloadURL(snapshot.ref);
+};
+
+/**
+ * Deletes the business login page banner image from Firebase Storage.
+ */
+export const deleteBusinessLoginBanner = async (): Promise<void> => {
+    const storageRef = ref(storage, 'app_assets/business_login_banner');
     try {
         await deleteObject(storageRef);
     } catch (error: any) {
@@ -103,5 +129,3 @@ export const uploadBusinessLogo = async (businessId: string, file: File | Blob):
 
     return downloadUrl;
 };
-
-    
