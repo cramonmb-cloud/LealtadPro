@@ -212,7 +212,7 @@ export default function AjustesPage() {
       <Accordion type="multiple" className="w-full space-y-4">
         <AccordionItem value="identity">
           <Card>
-            <AccordionTrigger className="p-6 text-left">
+            <AccordionTrigger className="p-4 text-left">
               <CardHeader className="p-0">
                 <CardTitle>Identidad de la Aplicación</CardTitle>
                 <CardDescription>
@@ -261,7 +261,7 @@ export default function AjustesPage() {
         
         <AccordionItem value="banner">
            <Card>
-            <AccordionTrigger className="p-6 text-left">
+            <AccordionTrigger className="p-4 text-left">
               <CardHeader className="p-0">
                   <CardTitle>Banner de Publicidad (Página de Acceso)</CardTitle>
                   <CardDescription>
@@ -353,7 +353,7 @@ export default function AjustesPage() {
 
         <AccordionItem value="theme">
           <Card>
-            <AccordionTrigger className="p-6 text-left">
+            <AccordionTrigger className="p-4 text-left">
               <CardHeader className="p-0">
                 <CardTitle>Tema de Color</CardTitle>
                 <CardDescription>
@@ -394,7 +394,7 @@ export default function AjustesPage() {
         
         <AccordionItem value="footer">
           <Card>
-            <AccordionTrigger className="p-6 text-left">
+            <AccordionTrigger className="p-4 text-left">
               <CardHeader className="p-0">
                 <CardTitle>Ajustes del Pie de Página</CardTitle>
                 <CardDescription>
@@ -450,5 +450,3 @@ export default function AjustesPage() {
     </>
   );
 }
-
-    
