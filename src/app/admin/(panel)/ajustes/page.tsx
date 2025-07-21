@@ -350,47 +350,6 @@ export default function AjustesPage() {
             </AccordionContent>
           </Card>
         </AccordionItem>
-
-        <AccordionItem value="theme" asChild>
-          <Card>
-            <AccordionTrigger>
-              <CardHeader className="text-left p-0">
-                <CardTitle>Tema de Color</CardTitle>
-                <CardDescription>
-                  Selecciona la paleta de colores que se aplicará a toda la aplicación.
-                </CardDescription>
-              </CardHeader>
-            </AccordionTrigger>
-            <AccordionContent>
-              <CardContent className="pt-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {themes.map((t) => (
-                    <div key={t.name}>
-                      <button
-                        onClick={() => setTheme(t.name)}
-                        className={cn(
-                          "w-full rounded-lg border-2 p-1 transition-all",
-                          theme === t.name ? "border-primary" : "border-transparent"
-                        )}
-                      >
-                        <div className="w-full rounded-md p-4" style={{ backgroundColor: t.bg }}>
-                          <div className="flex items-center gap-2">
-                             <div className="h-6 w-6 rounded-full" style={{ backgroundColor: t.primary }} />
-                             <div className="h-4 w-12 rounded-full opacity-70" style={{ backgroundColor: t.primary }} />
-                          </div>
-                        </div>
-                      </button>
-                       <div className="mt-2 flex items-center justify-center font-medium text-sm">
-                          {theme === t.name && <Check className="w-4 h-4 mr-1 text-primary"/>}
-                          {t.label}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </AccordionContent>
-          </Card>
-        </AccordionItem>
         
         <AccordionItem value="footer" asChild>
           <Card>
@@ -434,6 +393,48 @@ export default function AjustesPage() {
             </AccordionContent>
           </Card>
         </AccordionItem>
+
+        <AccordionItem value="theme" asChild>
+          <Card>
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
+                <CardTitle>Tema de Color</CardTitle>
+                <CardDescription>
+                  Selecciona la paleta de colores que se aplicará a toda la aplicación.
+                </CardDescription>
+              </CardHeader>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="pt-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {themes.map((t) => (
+                    <div key={t.name}>
+                      <button
+                        onClick={() => setTheme(t.name)}
+                        className={cn(
+                          "w-full rounded-lg border-2 p-1 transition-all",
+                          theme === t.name ? "border-primary" : "border-transparent"
+                        )}
+                      >
+                        <div className="w-full rounded-md p-4" style={{ backgroundColor: t.bg }}>
+                          <div className="flex items-center gap-2">
+                             <div className="h-6 w-6 rounded-full" style={{ backgroundColor: t.primary }} />
+                             <div className="h-4 w-12 rounded-full opacity-70" style={{ backgroundColor: t.primary }} />
+                          </div>
+                        </div>
+                      </button>
+                       <div className="mt-2 flex items-center justify-center font-medium text-sm">
+                          {theme === t.name && <Check className="w-4 h-4 mr-1 text-primary"/>}
+                          {t.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
+
       </Accordion>
     </main>
     {imageToCrop && (
