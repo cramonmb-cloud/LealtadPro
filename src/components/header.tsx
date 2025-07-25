@@ -1,9 +1,10 @@
 
+"use client";
+
 import { LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
-import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { cn } from '@/lib/utils';
 
 export function Header({ 
   businessName = "Fidelidad App", 
@@ -14,6 +15,13 @@ export function Header({
   logoUrl?: string,
   onBusinessNameClick?: () => void,
 }) {
+  const router = useRouter();
+
+  const handleLogout = () => {
+    localStorage.removeItem('customer-session');
+    router.push('/');
+  };
+
   return (
     <header className="py-4 border-b border-primary/10">
       <div className="container mx-auto flex items-center justify-between px-4">
@@ -35,11 +43,9 @@ export function Header({
             {businessName}
           </h1>
         </button>
-         <Button variant="ghost" asChild>
-          <Link href="/">
+         <Button variant="ghost" onClick={handleLogout}>
             <LogOut className="mr-2 h-4 w-4" />
             Cerrar Sesión
-          </Link>
         </Button>
       </div>
     </header>
