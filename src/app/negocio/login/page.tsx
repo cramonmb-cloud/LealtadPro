@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Building, Loader2 } from 'lucide-react';
+import { Building, Loader2, Download } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { authenticateClient } from '@/services/clientService';
 import type { GeneralSettings } from '@/services/settingsService';
 import { getGeneralSettings } from '@/services/settingsService';
 import { cn } from '@/lib/utils';
+import { usePwaInstall } from '@/hooks/use-pwa-install';
 
 function PublicityBanner({ settings }: { settings: GeneralSettings }) {
   const bannerType = settings.businessBannerType;
@@ -56,6 +57,7 @@ export default function NegocioLogin() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { canInstall, install } = usePwaInstall();
 
   const [settings, setSettings] = useState<GeneralSettings | null>(null);
 
@@ -99,7 +101,15 @@ export default function NegocioLogin() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 relative">
+       {canInstall && (
+        <div className="absolute top-4 right-4">
+          <Button variant="outline" onClick={install}>
+            <Download className="mr-2 h-4 w-4" />
+            Instalar App
+          </Button>
+        </div>
+      )}
       <div className="flex items-center gap-3 mb-8">
         <Building className="h-10 w-10 text-primary" />
         <h1 className="text-4xl font-bold font-headline text-primary">

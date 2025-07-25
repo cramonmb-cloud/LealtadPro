@@ -87,55 +87,60 @@ export default function BusinessPanelLayout({
   }
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader className="p-4">
-          <div className="flex flex-col items-center text-center gap-2">
-             <Avatar className="h-16 w-16">
-                {businessLogo ? (
-                    <AvatarImage src={businessLogo} alt={businessName} />
-                ) : (
-                    <AvatarFallback><Building className="h-8 w-8 text-primary"/></AvatarFallback>
-                )}
-             </Avatar>
-             <h1 className="text-xl font-bold font-headline text-primary break-words w-full">
-                {businessName}
-             </h1>
-          </div>
-        </SidebarHeader>
-        <SidebarMenu>
-          {menuItems.map(item => (
-            <SidebarMenuItem key={item.href}>
-              <Link href={item.href}>
-                  <SidebarMenuButton tooltip={item.tooltip} isActive={activeView.startsWith(item.href)}>
-                  <item.icon />
-                  {item.label}
-                  </SidebarMenuButton>
-              </Link>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </Sidebar>
-      <SidebarInset>
-        <header className="flex items-center justify-between p-4 border-b">
-          <div className="flex items-center gap-4">
-            <SidebarTrigger />
-            <h1 className="text-xl font-semibold">Panel de Negocio</h1>
-          </div>
-          {isAdminViewing ? (
-            <Button variant="outline" size="sm" onClick={handleReturnToAdmin}>
-              <Shield className="mr-2 h-4 w-4" />
-              Regresar al Admin
-            </Button>
-          ) : (
-            <Button variant="outline" size="sm" onClick={handleLogout}>
-              <LogOut className="mr-2 h-4 w-4" />
-              Cerrar Sesión
-            </Button>
-          )}
-        </header>
-        {children}
-      </SidebarInset>
-    </SidebarProvider>
+    <>
+      <head>
+        <link rel="manifest" href="/negocio/manifest.webmanifest" />
+      </head>
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarHeader className="p-4">
+            <div className="flex flex-col items-center text-center gap-2">
+              <Avatar className="h-16 w-16">
+                  {businessLogo ? (
+                      <AvatarImage src={businessLogo} alt={businessName} />
+                  ) : (
+                      <AvatarFallback><Building className="h-8 w-8 text-primary"/></AvatarFallback>
+                  )}
+              </Avatar>
+              <h1 className="text-xl font-bold font-headline text-primary break-words w-full">
+                  {businessName}
+              </h1>
+            </div>
+          </SidebarHeader>
+          <SidebarMenu>
+            {menuItems.map(item => (
+              <SidebarMenuItem key={item.href}>
+                <Link href={item.href}>
+                    <SidebarMenuButton tooltip={item.tooltip} isActive={activeView.startsWith(item.href)}>
+                    <item.icon />
+                    {item.label}
+                    </SidebarMenuButton>
+                </Link>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </Sidebar>
+        <SidebarInset>
+          <header className="flex items-center justify-between p-4 border-b">
+            <div className="flex items-center gap-4">
+              <SidebarTrigger />
+              <h1 className="text-xl font-semibold">Panel de Negocio</h1>
+            </div>
+            {isAdminViewing ? (
+              <Button variant="outline" size="sm" onClick={handleReturnToAdmin}>
+                <Shield className="mr-2 h-4 w-4" />
+                Regresar al Admin
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Cerrar Sesión
+              </Button>
+            )}
+          </header>
+          {children}
+        </SidebarInset>
+      </SidebarProvider>
+    </>
   );
 }
