@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet, PlusCircle, AlertCircle, UserPlus } from "lucide-react";
+import { Download, Copy, Check, Loader2, MoreHorizontal, Trash2, Printer, ChevronDown, FileSpreadsheet, PlusCircle, AlertCircle, UserPlus, User } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -24,6 +24,8 @@ import type { LoyaltyCard } from "@/services/loyaltyCardService";
 import { getCardsByBusiness, addCardsBatch, deleteCard } from "@/services/loyaltyCardService";
 import type { Client } from "@/services/clientService";
 import { getClient } from "@/services/clientService";
+import type { Customer } from "@/services/customerService";
+import { getAssignedCustomersByBusiness } from "@/services/customerService";
 import * as XLSX from 'xlsx';
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -38,6 +40,7 @@ const statusConfig: Record<LoyaltyCard['status'], { label: string; className: st
 
 export default function TarjetasView() {
     const [cards, setCards] = useState<LoyaltyCard[]>([]);
+    const [customers, setCustomers] = useState<Customer[]>([]);
     const [business, setBusiness] = useState<Client | null>(null);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
@@ -50,18 +53,24 @@ export default function TarjetasView() {
 
     const { toast } = useToast();
 
+    const customerMap = useMemo(() => {
+      return new Map(customers.map(c => [c.id, c.fullName]));
+    }, [customers]);
+
     const fetchBusinessAndCards = async () => {
         setLoading(true);
         const session = localStorage.getItem('business-session');
         if (session) {
             const client = JSON.parse(session);
             try {
-                const [businessData, cardsData] = await Promise.all([
+                const [businessData, cardsData, customersData] = await Promise.all([
                     getClient(client.id),
-                    getCardsByBusiness(client.id)
+                    getCardsByBusiness(client.id),
+                    getAssignedCustomersByBusiness(client.id)
                 ]);
                 setBusiness(businessData);
                 setCards(cardsData);
+                setCustomers(customersData);
             } catch (error) {
                 console.error("Error fetching data:", error);
                 toast({ variant: "destructive", title: "Error", description: "No se pudo cargar la información." });
@@ -144,6 +153,7 @@ export default function TarjetasView() {
         const worksheetData = dataToExport.map(card => ({
             'Código': card.code,
             'Estado': statusConfig[card.status].label,
+            'Cliente Asignado': card.customerId ? (customerMap.get(card.customerId) || 'N/A') : 'N/A',
             'Fecha de Generación': card.generatedAt.toLocaleString(),
             'ID Cliente Asignado': card.customerId || 'N/A'
         }));
@@ -153,7 +163,7 @@ export default function TarjetasView() {
         XLSX.utils.book_append_sheet(workbook, worksheet, "Tarjetas de Fidelidad");
 
         worksheet['!cols'] = [
-            { wch: 15 }, { wch: 15 }, { wch: 25 }, { wch: 30 },
+            { wch: 15 }, { wch: 15 }, { wch: 25 }, { wch: 25 }, { wch: 30 },
         ];
 
         XLSX.writeFile(workbook, `Tarjetas_Fidelidad_${filter}_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -312,9 +322,17 @@ export default function TarjetasView() {
                     </TableCell>
                     <TableCell>{card.generatedAt.toLocaleString()}</TableCell>
                     <TableCell>
-                        <Badge variant="outline" className={statusConfig[card.status].className}>
-                            {statusConfig[card.status].label}
-                        </Badge>
+                        <div className="flex flex-col items-start gap-1">
+                            <Badge variant="outline" className={statusConfig[card.status].className}>
+                                {statusConfig[card.status].label}
+                            </Badge>
+                            {card.status === 'Assigned' && card.customerId && customerMap.get(card.customerId) && (
+                                <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                    <User className="h-3 w-3" />
+                                    <span>{customerMap.get(card.customerId)}</span>
+                                </div>
+                            )}
+                        </div>
                     </TableCell>
                     <TableCell className="text-right">
                        <DropdownMenu>
@@ -402,3 +420,4 @@ export default function TarjetasView() {
     </>
   );
 }
+

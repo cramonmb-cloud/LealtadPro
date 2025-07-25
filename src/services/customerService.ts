@@ -332,7 +332,7 @@ export const getAssignedCustomersByBusiness = async (businessId: string): Promis
 
     if (assignedCards.length === 0) return [];
     
-    const customerIds = assignedCards.map(card => card.customerId as string);
+    const customerIds = assignedCards.map(card => card.customerId as string).filter(id => id); // Filter out empty strings
     const cardCodeMap = new Map(assignedCards.map(card => [card.customerId, card.code]));
 
     if (customerIds.length === 0) return [];
