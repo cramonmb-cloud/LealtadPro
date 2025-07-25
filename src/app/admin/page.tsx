@@ -7,15 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield } from 'lucide-react';
+import { Shield, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getGeneralSettings } from '@/services/settingsService';
+import { authenticateAdmin } from '@/services/adminService';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function AdminLogin() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
   
   const [appName, setAppName] = useState('Lealtad Pro');
@@ -34,13 +36,24 @@ export default function AdminLogin() {
     fetchSettings();
   }, []);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setError('');
-    if (username === 'Cristobal' && password === '0120') {
-      // In a real app, you'd set a session/cookie here
-      router.push('/admin/dashboard');
-    } else {
-      setError('Usuario o contraseña incorrectos.');
+    setLoading(true);
+
+    try {
+      const admin = await authenticateAdmin(username, password);
+      if (admin) {
+        // In a real app, you'd set a secure session/cookie here
+        // For this prototype, we just navigate
+        router.push('/admin/dashboard');
+      } else {
+        setError('Usuario o contraseña incorrectos.');
+      }
+    } catch (err) {
+      console.error("Admin login error:", err);
+      setError('Ocurrió un error al intentar iniciar sesión.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -82,10 +95,11 @@ export default function AdminLogin() {
             <Input
               id="username"
               type="text"
-              placeholder="Cristobal"
+              placeholder="admin"
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              disabled={loading}
             />
           </div>
           <div className="grid gap-2">
@@ -96,12 +110,14 @@ export default function AdminLogin() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
+              onKeyPress={(e) => e.key === 'Enter' && !loading && handleLogin()}
+              disabled={loading}
             />
           </div>
         </CardContent>
         <CardFooter>
-          <Button className="w-full" onClick={handleLogin}>
+          <Button className="w-full" onClick={handleLogin} disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Ingresar
           </Button>
         </CardFooter>
@@ -112,5 +128,3 @@ export default function AdminLogin() {
     </div>
   );
 }
-
-    

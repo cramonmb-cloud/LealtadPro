@@ -3,7 +3,7 @@
 
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Shield, Settings, Users, LayoutDashboard, LogOut, Building } from "lucide-react";
+import { Shield, Settings, Users, LayoutDashboard, LogOut, Building, UserShield } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -64,6 +64,14 @@ export default function AdminPanelLayout({
                 <SidebarMenuButton tooltip="Negocios" isActive={pathname.startsWith('/admin/clientes')}>
                 <Building />
                 Negocios
+                </SidebarMenuButton>
+             </Link>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+             <Link href="/admin/administradores">
+                <SidebarMenuButton tooltip="Administradores" isActive={pathname.startsWith('/admin/administradores')}>
+                <Users />
+                Administradores
                 </SidebarMenuButton>
              </Link>
           </SidebarMenuItem>
