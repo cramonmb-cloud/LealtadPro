@@ -182,6 +182,7 @@ export function EditarNegocioForm({ client, onSuccess }: EditarNegocioFormProps)
       {imageToCrop && (
           <ImageCropper 
               imageSrc={imageToCrop} 
+              aspectRatio={1}
               onCropComplete={onCropComplete} 
               onClose={() => setImageToCrop(null)}
           />

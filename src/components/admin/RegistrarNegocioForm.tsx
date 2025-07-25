@@ -190,7 +190,8 @@ export function RegistrarNegocioForm({ onSuccess }: RegistrarNegocioFormProps) {
       </form>
        {imageToCrop && (
           <ImageCropper 
-              imageSrc={imageToCrop} 
+              imageSrc={imageToCrop}
+              aspectRatio={1}
               onCropComplete={onCropComplete} 
               onClose={() => setImageToCrop(null)}
           />
