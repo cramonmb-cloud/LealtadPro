@@ -2,7 +2,7 @@
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, limit, getDocs, updateDoc, increment, orderBy, writeBatch } from "firebase/firestore";
 import { findCardByCode, assignCardToCustomer, getCardsByBusiness, getCardById, type LoyaltyCard, unassignCard } from './loyaltyCardService';
-import { getClient, type Client } from './clientService';
+import { getClient, type Client, getClients } from './clientService';
 import type { Reward, RewardWithId } from './rewardService';
 
 
@@ -37,7 +37,7 @@ export interface PointTransaction {
     timestamp: Date;
 }
 
-export type EnrichedTransaction = PointTransaction & { customerName: string };
+export type EnrichedTransaction = PointTransaction & { customerName: string; businessName?: string };
 
 export type CustomerWithBusiness = {
     customer: Customer;
@@ -535,4 +535,55 @@ export const getBusinessMetrics = async (businessId: string): Promise<BusinessMe
         pointsIssuedThisMonth,
         visitsLast24h,
     };
+};
+
+export const getGlobalRecentTransactions = async (transactionLimit: number = 10): Promise<EnrichedTransaction[]> => {
+    const [clients, { customers }] = await Promise.all([
+        getClients(),
+        getAllCustomersAndTransactions()
+    ]);
+    
+    const customerMap = new Map(customers.map(c => [c.id, c]));
+    const businessMap = new Map(clients.map(c => [c.id, c.businessName]));
+    const customerToBusinessMap = new Map<string, string>(); // customerId -> businessId
+
+    // This is inefficient but necessary without duplicating businessId in the customer document
+    for (const customer of customers) {
+        const card = await getCardById(customer.loyaltyCardId);
+        if (card) {
+            customerToBusinessMap.set(customer.id, card.businessId);
+        }
+    }
+    
+    const q = query(
+        transactionsCollectionRef, 
+        orderBy("timestamp", "desc"),
+        limit(transactionLimit)
+    );
+
+    const querySnapshot = await getDocs(q);
+
+    const transactions: EnrichedTransaction[] = [];
+    querySnapshot.forEach(doc => {
+        const data = doc.data();
+        const customer = customerMap.get(data.customerId);
+        const businessId = customerToBusinessMap.get(data.customerId);
+        const businessName = businessId ? businessMap.get(businessId) : 'Negocio Desconocido';
+        
+        const timestamp = data.timestamp instanceof Timestamp ? data.timestamp.toDate() : new Date();
+        
+        transactions.push({
+            id: doc.id,
+            ...data,
+            timestamp,
+            customerName: customer?.fullName || 'Cliente Desconocido',
+            businessName: businessName,
+            pointsAdded: data.pointsAdded || 0,
+            visitsAdded: data.visitsAdded || 0,
+            pointsSpent: data.pointsSpent || 0,
+            visitsSpent: data.visitsSpent || 0,
+        } as EnrichedTransaction);
+    });
+
+    return transactions;
 };

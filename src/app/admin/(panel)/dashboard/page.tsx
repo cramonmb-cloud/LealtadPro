@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Users, Gift, Star, Building, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { getClients } from "@/services/clientService";
-import { getAllCustomersAndTransactions } from "@/services/customerService";
+import { getAllCustomersAndTransactions, getGlobalRecentTransactions } from "@/services/customerService";
+import type { EnrichedTransaction } from "@/services/customerService";
+import { ActivityFeed } from "@/components/activity-feed";
 
 interface GlobalMetrics {
     activeBusinesses: number;
@@ -17,14 +19,18 @@ interface GlobalMetrics {
 export default function AdminDashboard() {
   const [metrics, setMetrics] = useState<GlobalMetrics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recentActivity, setRecentActivity] = useState<EnrichedTransaction[]>([]);
+  const [loadingActivity, setLoadingActivity] = useState(true);
 
   useEffect(() => {
-    const fetchMetrics = async () => {
+    const fetchDashboardData = async () => {
         setLoading(true);
+        setLoadingActivity(true);
         try {
-            const [clients, { customers, transactions }] = await Promise.all([
+            const [clients, { customers, transactions }, activity] = await Promise.all([
                 getClients(),
-                getAllCustomersAndTransactions()
+                getAllCustomersAndTransactions(),
+                getGlobalRecentTransactions(10)
             ]);
 
             const activeBusinesses = clients.filter(c => c.status === 'active').length;
@@ -40,16 +46,17 @@ export default function AdminDashboard() {
                 rewardsRedeemed,
                 pointsIssued
             });
+            setRecentActivity(activity);
 
         } catch (error) {
-            console.error("Failed to fetch global metrics:", error);
-            // Optionally, set some error state here
+            console.error("Failed to fetch global dashboard data:", error);
         } finally {
             setLoading(false);
+            setLoadingActivity(false);
         }
     };
     
-    fetchMetrics();
+    fetchDashboardData();
   }, []);
 
   const MetricCard = ({ title, value, icon: Icon }: { title: string; value?: number; icon: React.ElementType }) => (
@@ -83,10 +90,10 @@ export default function AdminDashboard() {
             <Card>
                 <CardHeader>
                     <CardTitle>Actividad Reciente Global</CardTitle>
-                    <CardDescription>Próximamente: un feed de las últimas transacciones en toda la plataforma.</CardDescription>
+                    <CardDescription>Un feed de las últimas transacciones en toda la plataforma.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground italic">El desarrollo de esta sección está en progreso.</p>
+                    <ActivityFeed transactions={recentActivity} loading={loadingActivity} />
                 </CardContent>
             </Card>
         </div>
