@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Shield, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getGeneralSettings } from '@/services/settingsService';
-import { authenticateAdmin } from '@/services/adminService';
+import { authenticateAdmin, initializeDefaultAdmin } from '@/services/adminService';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function AdminLogin() {
@@ -22,18 +22,24 @@ export default function AdminLogin() {
   
   const [appName, setAppName] = useState('Lealtad Pro');
   const [appLogoUrl, setAppLogoUrl] = useState('');
+  const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
-    const fetchSettings = async () => {
+    const setup = async () => {
+      setInitializing(true);
       try {
+        await initializeDefaultAdmin();
         const settings = await getGeneralSettings();
         setAppName(settings.appName || 'Lealtad Pro');
         setAppLogoUrl(settings.appLogoUrl || '');
       } catch (error) {
-        console.error("Failed to fetch app settings for admin login", error);
+        console.error("Failed to initialize or fetch settings:", error);
+        setError("No se pudo inicializar la aplicación. Intenta de nuevo.");
+      } finally {
+        setInitializing(false);
       }
     };
-    fetchSettings();
+    setup();
   }, []);
 
   const handleLogin = async () => {
@@ -56,6 +62,14 @@ export default function AdminLogin() {
       setLoading(false);
     }
   };
+
+  if (initializing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">

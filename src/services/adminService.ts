@@ -16,6 +16,26 @@ export type NewAdmin = Omit<Admin, 'id'>;
 
 const adminsCollectionRef = collection(db, "administrators");
 
+/**
+ * Checks if any admin exists. If not, creates a default admin.
+ * This is to ensure there's always an initial way to log in.
+ */
+export const initializeDefaultAdmin = async (): Promise<void> => {
+    const q = query(adminsCollectionRef, limit(1));
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) {
+        console.log("No administrators found. Creating default admin...");
+        const defaultAdmin: NewAdmin = {
+            name: "Cristobal",
+            user: "Cristobal",
+            password: "0120"
+        };
+        await addDoc(adminsCollectionRef, defaultAdmin);
+        console.log("Default admin created.");
+    }
+};
+
+
 // Get all admins (excluding password)
 export const getAdmins = async (): Promise<Admin[]> => {
     const q = query(adminsCollectionRef);
