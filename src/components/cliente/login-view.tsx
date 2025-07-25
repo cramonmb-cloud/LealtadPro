@@ -62,6 +62,13 @@ export default function LoginView() {
   const { canInstall, install } = usePwaInstall();
 
   useEffect(() => {
+    // Check for existing session on mount
+    const sessionData = localStorage.getItem('customer-session');
+    if (sessionData) {
+      router.push('/cliente/dashboard');
+      return; // Skip the rest of the logic if already logged in
+    }
+
     const fetchSettings = async () => {
       try {
         const fetchedSettings = await getGeneralSettings();
@@ -73,7 +80,7 @@ export default function LoginView() {
       }
     };
     fetchSettings();
-  }, []);
+  }, [router]);
 
   const handleLogin = async (valueToSearch?: string) => {
     const value = valueToSearch || loginValue.trim();
