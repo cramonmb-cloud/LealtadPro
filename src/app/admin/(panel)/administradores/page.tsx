@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, MoreHorizontal, Loader2, Edit, Trash2, UserShield } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Loader2, Edit, Trash2, Shield } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -29,6 +29,7 @@ export default function AdministradoresPage() {
   const [adminToDelete, setAdminToDelete] = useState<Admin | null>(null);
   const [adminToEdit, setAdminToEdit] = useState<Admin | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { toast } = useToast();
 
   const fetchAdmins = async () => {
     setLoading(true);
@@ -128,7 +129,7 @@ export default function AdministradoresPage() {
                         admins.map((admin) => (
                             <TableRow key={admin.id}>
                                 <TableCell className="font-medium flex items-center gap-2">
-                                    <UserShield className="h-5 w-5 text-primary" />
+                                    <Shield className="h-5 w-5 text-primary" />
                                     {admin.name}
                                 </TableCell>
                                 <TableCell>{admin.user}</TableCell>

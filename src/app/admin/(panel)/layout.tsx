@@ -3,7 +3,7 @@
 
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { Shield, Settings, Users, LayoutDashboard, LogOut, Building, UserShield } from "lucide-react";
+import { Shield, Settings, Users, LayoutDashboard, LogOut, Building } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
