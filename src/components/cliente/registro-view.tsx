@@ -21,6 +21,7 @@ export default function RegistroView() {
   const { toast } = useToast();
   
   const [cardCode, setCardCode] = useState<string | null>(null);
+  const [cardId, setCardId] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState<string | null>(null);
   const [businessLogo, setBusinessLogo] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
@@ -41,6 +42,7 @@ export default function RegistroView() {
             const card = await findCardByCode(code);
             if (card && card.status === 'Unassigned') {
                 setCardCode(code);
+                setCardId(card.id);
                 const business = await getClient(card.businessId);
                 if (business) {
                     setBusinessName(business.businessName);
@@ -68,7 +70,7 @@ export default function RegistroView() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!cardCode) return;
+    if (!cardCode || !cardId) return;
 
     setLoading(true);
     setError(null);
@@ -81,7 +83,7 @@ export default function RegistroView() {
       await createCustomerAndAssignCard({
         fullName: data.fullName as string,
         phone: data.phone as string,
-        cardCode: cardCode,
+        cardId: cardId,
       });
       
       toast({

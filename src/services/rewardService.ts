@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 
 export type RewardMechanic = 'points' | 'visits';
-export type RewardIcon = 'Gift' | 'Coffee' | 'Utensils' | 'Percent';
+export type RewardIcon = 'Gift' | 'Coffee' | 'Utensils' | 'Percent' | 'Logo';
 
 export interface Reward {
   businessId: string;

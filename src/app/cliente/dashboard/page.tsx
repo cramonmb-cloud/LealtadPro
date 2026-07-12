@@ -96,11 +96,12 @@ export default function DashboardPage() {
         businessName={business.businessName} 
         logoUrl={business.logoUrl}
         onBusinessNameClick={() => setIsBusinessInfoModalOpen(true)}
+        logoutRedirectPath={`/${business.user}`}
       />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-1 flex flex-col items-center gap-8 lg:sticky lg:top-8">
-            <LoyaltyCard customerSession={session} businessLogoUrl={business.logoUrl} onSessionUpdate={handleSessionUpdate} />
+            <LoyaltyCard customerSession={session} businessLogoUrl={business.logoUrl} business={business} onSessionUpdate={handleSessionUpdate} />
              {isVisitCardEnabled && (
                 <VisitasRecompensaCard
                     customerSession={session}
@@ -110,7 +111,7 @@ export default function DashboardPage() {
              )}
           </div>
           <div className="lg:col-span-2 space-y-12">
-            <Rewards customerSession={session} onSessionUpdate={handleSessionUpdate} />
+            <Rewards customerSession={session} businessLogoUrl={business.logoUrl} onSessionUpdate={handleSessionUpdate} />
             <TransactionHistory customerId={session.id} />
           </div>
         </div>

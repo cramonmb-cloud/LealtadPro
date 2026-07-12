@@ -12,6 +12,7 @@ import type { Client, StampIcon } from "@/services/clientService";
 import type { RewardWithId } from "@/services/rewardService";
 import { useToast } from "@/hooks/use-toast";
 import { redeemRewardForCustomer, updateCustomerInSession } from "@/services/customerService";
+import { CelebrationModal } from "@/components/celebration-modal";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 interface VisitasRecompensaCardProps {
@@ -55,6 +56,7 @@ export function VisitasRecompensaCard({
   const { toast } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [redeeming, setRedeeming] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
 
   const { visits: totalVisits, fullName } = customerSession;
   const { visitCardSettings } = business;
@@ -99,11 +101,8 @@ export function VisitasRecompensaCard({
       onSessionUpdate(updatedSession);
       updateCustomerInSession(updatedSession); // Update localStorage
       
-      toast({
-          title: "¡Recompensa Canjeada!",
-          description: `Has canjeado tu recompensa por visitas.`,
-      });
       setIsModalOpen(false);
+      setShowCelebration(true);
 
     } catch (error) {
        const message = error instanceof Error ? error.message : "Ocurrió un error inesperado.";
@@ -188,6 +187,15 @@ export function VisitasRecompensaCard({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CelebrationModal
+        isOpen={showCelebration}
+        onClose={() => setShowCelebration(false)}
+        logoUrl={business.logoUrl}
+        businessName={fullName}
+        title={redemptionTitle}
+        description={redemptionDescription}
+      />
     </>
   );
 }

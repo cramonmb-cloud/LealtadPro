@@ -9,6 +9,7 @@ export interface LoyaltyCard {
   generatedAt: Date;
   status: 'Unassigned' | 'Assigned';
   customerId?: string; // Link to the customer document
+  generatedBy?: 'business' | 'client';
 }
 
 const loyaltyCardsCollectionRef = collection(db, "loyaltyCards");
@@ -145,12 +146,13 @@ export const unassignCard = async (cardId: string) => {
 
 
 // Add a single new card
-export const addCard = async (businessId: string): Promise<LoyaltyCard> => {
+export const addCard = async (businessId: string, generatedBy: 'business' | 'client' = 'business'): Promise<LoyaltyCard> => {
     const newCardData = {
         code: generateRandomCode(),
         businessId,
         generatedAt: Timestamp.now(),
         status: 'Unassigned' as const,
+        generatedBy,
     };
     
     const docRef = await addDoc(loyaltyCardsCollectionRef, newCardData);
@@ -175,6 +177,7 @@ export const addCardsBatch = async (businessId: string, count: number): Promise<
             businessId,
             generatedAt: generationTime,
             status: 'Unassigned' as const,
+            generatedBy: 'business' as const,
         };
         batch.set(docRef, newCardData);
         addedCards.push({
@@ -192,4 +195,36 @@ export const addCardsBatch = async (businessId: string, count: number): Promise<
 export const deleteCard = async (id: string) => {
     const cardDoc = doc(db, "loyaltyCards", id);
     await deleteDoc(cardDoc);
+};
+
+// Clean up expired unassigned client-generated cards
+export const cleanExpiredClientCards = async (
+    businessId: string, 
+    expirationValue?: number, 
+    expirationUnit?: 'hours' | 'days'
+) => {
+    if (!expirationValue || expirationValue <= 0 || !expirationUnit) return;
+    const cards = await getCardsByBusiness(businessId);
+    const now = new Date();
+    
+    const expiredCards = cards.filter(card => {
+        if (card.status === 'Unassigned' && card.generatedBy === 'client') {
+            const generatedAt = new Date(card.generatedAt);
+            const diffMs = now.getTime() - generatedAt.getTime();
+            const diffHours = diffMs / (1000 * 60 * 60);
+            const limitHours = expirationUnit === 'days' ? expirationValue * 24 : expirationValue;
+            return diffHours >= limitHours;
+        }
+        return false;
+    });
+
+    if (expiredCards.length > 0) {
+        const batch = writeBatch(db);
+        expiredCards.forEach(card => {
+            const cardRef = doc(db, "loyaltyCards", card.id);
+            batch.delete(cardRef);
+        });
+        await batch.commit();
+        console.log(`Cleaned up ${expiredCards.length} expired client cards.`);
+    }
 };

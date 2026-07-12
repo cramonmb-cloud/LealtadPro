@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, MoreHorizontal, Loader2, Edit, Trash2, Gift, Coffee, Utensils, Percent, Star, Footprints, AlertCircle, History, User, Calendar } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Loader2, Edit, Trash2, Gift, Coffee, Utensils, Percent, Star, Footprints, AlertCircle, History, User, Calendar, Award } from "lucide-react";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -31,7 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import type { Reward } from "@/services/rewardService";
+import type { Reward, RewardIcon } from "@/services/rewardService";
 import { getRewardsByBusiness, addReward, updateReward, deleteReward } from "@/services/rewardService";
 import { Badge } from "@/components/ui/badge";
 import type { EnrichedTransaction } from "@/services/customerService";
@@ -55,6 +55,7 @@ export default function RecompensasPage() {
   const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
   const [currentReward, setCurrentReward] = useState<Reward | null>(null);
   const [rewardToDelete, setRewardToDelete] = useState<Reward | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   const [businessId, setBusinessId] = useState<string | null>(null);
   const { toast } = useToast();
@@ -64,8 +65,10 @@ export default function RecompensasPage() {
     let id: string | null = null;
     if (session) {
       try {
-        id = JSON.parse(session).id;
+        const parsed = JSON.parse(session);
+        id = parsed.id;
         setBusinessId(id);
+        setLogoUrl(parsed.logoUrl || null);
       } catch (error) {
         toast({ variant: "destructive", title: "Error de Sesión", description: "No se pudo leer la sesión del negocio." });
         return;
@@ -174,7 +177,17 @@ export default function RecompensasPage() {
                     return (
                         <TableRow key={reward.id}>
                         <TableCell className="font-medium flex items-center gap-3">
-                            {Icon && <Icon className="h-5 w-5 text-primary" />}
+                            {reward.icon === 'Logo' ? (
+                                logoUrl ? (
+                                    <img src={logoUrl} alt="Logo" className="h-5 w-5 object-contain rounded-full border bg-white" />
+                                ) : (
+                                    <Award className="h-5 w-5 text-primary" />
+                                )
+                            ) : Icon ? (
+                                <Icon className="h-5 w-5 text-primary" />
+                            ) : (
+                                <Gift className="h-5 w-5 text-primary" />
+                            )}
                             {reward.name}
                         </TableCell>
                         <TableCell>
@@ -385,7 +398,7 @@ function RewardFormModal({ isOpen, setIsOpen, mode, reward, businessId, onSucces
           </div>
           <div className="grid gap-2">
              <Label>Ícono</Label>
-             <Select value={formData.icon} onValueChange={(value) => setFormData({...formData, icon: value})}>
+              <Select value={formData.icon} onValueChange={(value) => setFormData({...formData, icon: value as RewardIcon})}>
                 <SelectTrigger>
                     <SelectValue placeholder="Selecciona un ícono" />
                 </SelectTrigger>
@@ -394,8 +407,9 @@ function RewardFormModal({ isOpen, setIsOpen, mode, reward, businessId, onSucces
                     <SelectItem value="Coffee"><div className="flex items-center gap-2"><Coffee /> Café</div></SelectItem>
                     <SelectItem value="Utensils"><div className="flex items-center gap-2"><Utensils /> Comida</div></SelectItem>
                     <SelectItem value="Percent"><div className="flex items-center gap-2"><Percent /> Descuento</div></SelectItem>
+                    <SelectItem value="Logo"><div className="flex items-center gap-2"><Award /> Logotipo</div></SelectItem>
                 </SelectContent>
-             </Select>
+              </Select>
           </div>
           <div className="grid gap-2">
             <Label>Mecánica de la Recompensa</Label>

@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { redeemRewardForCustomer, updateCustomerInSession } from "@/services/customerService";
+import { CelebrationModal } from "@/components/celebration-modal";
 
 const iconMap: { [key: string]: React.ElementType } = {
     Gift: Gift,
@@ -19,7 +20,7 @@ const iconMap: { [key: string]: React.ElementType } = {
     Percent: Percent,
 };
 
-function RewardItem({ reward, customer, onRedeem }: { reward: Reward; customer: CustomerSession, onRedeem: (reward: Reward) => void }) {
+function RewardItem({ reward, customer, businessLogoUrl, onRedeem }: { reward: Reward; customer: CustomerSession, businessLogoUrl?: string, onRedeem: (reward: Reward) => void }) {
   const isPoints = reward.mechanic === 'points';
   const currentValue = isPoints ? (customer.points || 0) : (customer.visits || 0);
   const targetValue = reward.value;
@@ -69,7 +70,17 @@ function RewardItem({ reward, customer, onRedeem }: { reward: Reward; customer: 
             />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-            {Icon ? <Icon className="h-12 w-12 text-primary" /> : <Gift className="h-12 w-12 text-primary" />}
+            {reward.icon === 'Logo' ? (
+                businessLogoUrl ? (
+                    <img src={businessLogoUrl} alt="Logo" className="h-10 w-10 object-contain rounded-full border bg-white" />
+                ) : (
+                    <Award className="h-10 w-10 text-primary" />
+                )
+            ) : Icon ? (
+                <Icon className="h-12 w-12 text-primary" />
+            ) : (
+                <Gift className="h-12 w-12 text-primary" />
+            )}
         </div>
       </div>
      
@@ -102,7 +113,7 @@ function RewardItem({ reward, customer, onRedeem }: { reward: Reward; customer: 
   );
 }
 
-export function Rewards({ customerSession, onSessionUpdate }: { customerSession: CustomerSession, onSessionUpdate: (session: CustomerSession) => void }) {
+export function Rewards({ customerSession, businessLogoUrl, onSessionUpdate }: { customerSession: CustomerSession, businessLogoUrl?: string, onSessionUpdate: (session: CustomerSession) => void }) {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [loading, setLoading] = useState(true);
   const [redeeming, setRedeeming] = useState(false);
@@ -110,6 +121,8 @@ export function Rewards({ customerSession, onSessionUpdate }: { customerSession:
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [celebrationDetails, setCelebrationDetails] = useState({ title: '', message: '' });
 
   useEffect(() => {
       if (!customerSession.card.businessId) return;
@@ -145,12 +158,16 @@ export function Rewards({ customerSession, onSessionUpdate }: { customerSession:
       onSessionUpdate(updatedSession);
       updateCustomerInSession(updatedSession); // Update localStorage
       
-      toast({
-          title: "¡Recompensa Canjeada!",
-          description: `Has canjeado "${selectedReward?.name}".`,
-      });
+      const rewardName = selectedReward.name;
       setIsModalOpen(false);
       setSelectedReward(null);
+
+      // Trigger custom premium celebration animation
+      setCelebrationDetails({
+          title: "¡Recompensa Canjeada!",
+          message: `Has canjeado con éxito "${rewardName}". ¡Disfruta de tu premio!`
+      });
+      setShowCelebration(true);
 
     } catch (error) {
        const message = error instanceof Error ? error.message : "Ocurrió un error inesperado.";
@@ -192,7 +209,7 @@ export function Rewards({ customerSession, onSessionUpdate }: { customerSession:
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {rewards.map((reward) => (
-            <RewardItem key={reward.id} reward={reward} customer={customerSession} onRedeem={handleRedeemClick} />
+             <RewardItem key={reward.id} reward={reward} customer={customerSession} businessLogoUrl={businessLogoUrl} onRedeem={handleRedeemClick} />
           ))}
         </div>
       </section>
@@ -240,6 +257,15 @@ export function Rewards({ customerSession, onSessionUpdate }: { customerSession:
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CelebrationModal
+        isOpen={showCelebration}
+        onClose={() => setShowCelebration(false)}
+        logoUrl={businessLogoUrl}
+        businessName={customerSession.fullName}
+        title={celebrationDetails.title}
+        description={celebrationDetails.message}
+      />
     </div>
   );
 }

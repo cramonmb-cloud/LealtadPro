@@ -15,6 +15,12 @@ export interface VisitCardSettings {
   redemptionInstructions: string;
 }
 
+export interface CustomerLevel {
+  name: string;      // Nombre (ej. Bronce, Plata, Oro)
+  threshold: number; // Límite de puntos/visitas para alcanzarlo
+  color: string;     // Color o gradiente CSS (hex/gradient)
+}
+
 // Define the Client type based on your data structure
 export interface Client {
   id: string;
@@ -26,10 +32,15 @@ export interface Client {
   status: 'active' | 'inactive';
   theme?: string; // Add theme preference for the business
   logoUrl?: string; // Add logo URL for the business
+  cardColor?: string; // Add card background color/gradient preference
+  cardExpirationValue?: number; // Expiration duration value (e.g. 3)
+  cardExpirationUnit?: 'hours' | 'days'; // Expiration unit ('hours' or 'days')
   cardGenerationLimit: number; // Max number of cards the business can generate
   // Password is required for creation and authentication
   password?: string;
   visitCardSettings?: VisitCardSettings;
+  levelsEnabled?: boolean;
+  levels?: CustomerLevel[];
 }
 
 const clientsCollectionRef = collection(db, "clients");
@@ -143,3 +154,21 @@ export const authenticateClient = async (user: string, password: string): Promis
 
     return null; // Password does not match
 };
+
+// Get a single client by username (case-insensitive or exact user slug)
+export const getClientByUser = async (user: string): Promise<Client | null> => {
+    // We search by exact match of 'user' username (or user field)
+    const q = query(clientsCollectionRef, where("user", "==", user), limit(1));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        // Fallback: search by businessName matching slugified name
+        const allClients = await getClients();
+        const found = allClients.find(c => c.user.toLowerCase() === user.toLowerCase() || c.businessName.toLowerCase().replace(/\s+/g, '-') === user.toLowerCase());
+        return found || null;
+    }
+
+    const clientDoc = querySnapshot.docs[0];
+    return { id: clientDoc.id, ...clientDoc.data() } as Client;
+};
+

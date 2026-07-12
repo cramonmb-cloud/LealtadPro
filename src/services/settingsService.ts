@@ -23,6 +23,7 @@ export interface GeneralSettings {
   // PWA fields
   pwaIcon192Url?: string;
   pwaIcon512Url?: string;
+  imgbbApiKey?: string;
 }
 
 // There will only be one settings document, so we can use a fixed ID.
@@ -53,6 +54,7 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
             businessBannerLinkUrl: data.businessBannerLinkUrl || '',
             pwaIcon192Url: data.pwaIcon192Url || '',
             pwaIcon512Url: data.pwaIcon512Url || '',
+            imgbbApiKey: data.imgbbApiKey || '',
         };
     } else {
         // Return default/empty settings if the document doesn't exist yet
@@ -73,6 +75,7 @@ export const getGeneralSettings = async (): Promise<GeneralSettings> => {
             businessBannerLinkUrl: '',
             pwaIcon192Url: '',
             pwaIcon512Url: '',
+            imgbbApiKey: '',
         };
     }
 };

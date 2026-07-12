@@ -73,7 +73,7 @@ export default function BusinessPanelLayout({
   };
 
   const menuItems = [
-    { href: "/negocio/dashboard", tooltip: "Dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/negocio/dashboard", tooltip: "Inicio", icon: LayoutDashboard, label: "Inicio" },
     { href: "/negocio/registrar-puntos", tooltip: "Registrar Visita", icon: ScanLine, label: "Registrar Visita" },
     { href: "/negocio/clientes", tooltip: "Clientes", icon: Users, label: "Clientes" },
     { href: "/negocio/recompensas", tooltip: "Recompensas", icon: Award, label: "Recompensas" },
@@ -87,11 +87,7 @@ export default function BusinessPanelLayout({
   }
 
   return (
-    <>
-      <head>
-        <link rel="manifest" href="/negocio/manifest.webmanifest" />
-      </head>
-      <SidebarProvider>
+    <SidebarProvider>
         <Sidebar>
           <SidebarHeader className="p-4">
             <div className="flex flex-col items-center text-center gap-2">
@@ -141,6 +137,5 @@ export default function BusinessPanelLayout({
           {children}
         </SidebarInset>
       </SidebarProvider>
-    </>
   );
 }

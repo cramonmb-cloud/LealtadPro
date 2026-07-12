@@ -27,7 +27,7 @@ export interface NewCustomerData {
 export interface PointTransaction {
     id: string;
     customerId: string;
-    type: 'points' | 'visit' | 'redemption';
+    type: 'points' | 'visit' | 'redemption' | 'points_and_visit';
     pointsAdded?: number;
     visitsAdded?: number;
     pointsSpent?: number;
@@ -239,6 +239,46 @@ export const addPointsToCustomer = async (customerId: string, pointsToAdd: numbe
     return updatedCustomer;
 };
 
+// Add points and visits to a customer's balance simultaneously and log the transaction
+export const addPointsAndVisitsToCustomer = async (
+    customerId: string, 
+    pointsToAdd: number, 
+    visitsToAdd: number
+): Promise<Customer> => {
+    if (!customerId) throw new Error("Customer ID is missing.");
+    const currentCustomer = await getCustomer(customerId);
+    if (!currentCustomer) throw new Error("Customer not found.");
+    if (pointsToAdd <= 0 && visitsToAdd <= 0) return currentCustomer;
+
+    const customerRef = doc(db, "customers", customerId);
+    const transactionRef = doc(collection(db, "pointTransactions"));
+    const batch = writeBatch(db);
+
+    const transactionData = {
+        customerId,
+        pointsAdded: pointsToAdd > 0 ? pointsToAdd : 0,
+        visitsAdded: visitsToAdd > 0 ? visitsToAdd : 0,
+        type: (pointsToAdd > 0 && visitsToAdd > 0) ? 'points_and_visit' as const : pointsToAdd > 0 ? 'points' as const : 'visit' as const,
+        timestamp: serverTimestamp(),
+    };
+    batch.set(transactionRef, transactionData);
+
+    const updates: any = {};
+    if (pointsToAdd > 0) {
+        updates.points = increment(pointsToAdd);
+    }
+    if (visitsToAdd > 0) {
+        updates.visits = increment(visitsToAdd);
+    }
+    batch.update(customerRef, updates);
+    
+    await batch.commit();
+
+    const updatedCustomer = await getCustomer(customerId);
+    if (!updatedCustomer) throw new Error("Failed to retrieve updated customer.");
+    return updatedCustomer;
+};
+
 // Add visits to a customer's count and log the transaction
 export const addVisitToCustomer = async (customerId: string, visitsToAdd: number): Promise<Customer> => {
     if (!customerId) throw new Error("Customer ID is missing.");
@@ -285,6 +325,8 @@ export const redeemRewardForCustomer = async (customerId: string, reward: Reward
 
     const transactionData = {
         customerId,
+        customerName: customer.fullName,
+        businessId: reward.businessId,
         type: 'redemption' as const,
         rewardId: reward.id,
         rewardName: reward.name,

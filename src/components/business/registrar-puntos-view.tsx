@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
 import type { Customer } from '@/services/customerService';
-import { findCustomersByPhone, getCustomer, addPointsToCustomer, addVisitToCustomer, updateCustomerInSession } from '@/services/customerService';
+import { findCustomersByPhone, getCustomer, addPointsToCustomer, addVisitToCustomer, addPointsAndVisitsToCustomer, updateCustomerInSession } from '@/services/customerService';
 import { findCardByCode } from '@/services/loyaltyCardService';
 import { useZxing } from "react-zxing";
 import { cn } from '@/lib/utils';
@@ -24,6 +24,7 @@ export default function RegistrarPuntosView() {
     const [loading, setLoading] = useState(false);
     const [customer, setCustomer] = useState<Customer | null>(null);
     const [pointsToAdd, setPointsToAdd] = useState('');
+    const [visitsToAdd, setVisitsToAdd] = useState('1');
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("manual");
     const [isScanning, setIsScanning] = useState(false);
@@ -85,40 +86,35 @@ export default function RegistrarPuntosView() {
         updateCustomerInSession(updatedCustomer);
         setShowSuccess(true);
         setPointsToAdd('');
+        setVisitsToAdd('1');
     }
 
-    const handleAddPoints = async () => {
+    const handleAccreditSelection = async () => {
         if (!customer) return;
-        const points = Number(pointsToAdd);
+        const points = Number(pointsToAdd) || 0;
+        const visits = Number(visitsToAdd) || 0;
 
-        if (isNaN(points) || points <= 0) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Por favor, ingrese una cantidad válida de puntos.' });
+        if (points <= 0 && visits <= 0) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Por favor, ingrese puntos o visitas a acreditar.' });
             return;
         }
 
         setLoading(true);
         try {
-            const updatedCustomer = await addPointsToCustomer(customer.id, points);
-            toast({ title: "¡Éxito!", description: `${points} puntos acreditados para ${customer.fullName}.` });
+            const updatedCustomer = await addPointsAndVisitsToCustomer(customer.id, points, visits);
+            let desc = '';
+            if (points > 0 && visits > 0) {
+                desc = `${points} puntos y ${visits} visita(s) acreditados para ${customer.fullName}.`;
+            } else if (points > 0) {
+                desc = `${points} puntos acreditados para ${customer.fullName}.`;
+            } else {
+                desc = `${visits} visita(s) registrada(s) para ${customer.fullName}.`;
+            }
+            toast({ title: "¡Éxito!", description: desc });
             handleSuccessAndReset(updatedCustomer);
         } catch (err) {
-            console.error("Error adding points:", err);
-            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron registrar los puntos.' });
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleAddVisit = async () => {
-        if (!customer) return;
-        setLoading(true);
-        try {
-            const updatedCustomer = await addVisitToCustomer(customer.id, 1);
-            toast({ title: "¡Éxito!", description: `1 visita registrada para ${customer.fullName}.` });
-            handleSuccessAndReset(updatedCustomer);
-        } catch (err) {
-            console.error("Error adding visit:", err);
-            toast({ variant: 'destructive', title: 'Error', description: 'No se pudo registrar la visita.' });
+            console.error("Error accrediting selection:", err);
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudo realizar la acreditación.' });
         } finally {
             setLoading(false);
         }
@@ -132,6 +128,7 @@ export default function RegistrarPuntosView() {
         setCustomer(null);
         setSearchValue('');
         setPointsToAdd('');
+        setVisitsToAdd('1');
         setError(null);
         setShowSuccess(false);
         setIsScanning(activeTab === 'qr');
@@ -247,37 +244,61 @@ export default function RegistrarPuntosView() {
                                         </Button>
                                     </div>
                                 ) : (
-                                    <div className="space-y-4 animate-in fade-in">
-                                       <div className="space-y-2">
-                                           <Label htmlFor="points">Puntos a Acreditar (por compra)</Label>
-                                           <div className="flex items-center gap-2">
-                                               <Input id="points" type="tel" placeholder="Ej: 100" value={pointsToAdd} onChange={(e) => setPointsToAdd(e.target.value.replace(/\D/g, ''))} min="0" disabled={loading}/>
-                                                <Button onClick={handleAddPoints} disabled={loading || !pointsToAdd}>
-                                                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                                    Acreditar
-                                                </Button>
+                                    <div className="space-y-6 animate-in fade-in">
+                                       <div className="grid grid-cols-2 gap-4">
+                                           <div className="space-y-2">
+                                               <Label htmlFor="visits">Visitas a Acreditar</Label>
+                                               <Input 
+                                                   id="visits" 
+                                                   type="tel" 
+                                                   min="0" 
+                                                   value={visitsToAdd} 
+                                                   onChange={(e) => setVisitsToAdd(e.target.value.replace(/\D/g, ''))}
+                                                   disabled={loading}
+                                                   className="text-center font-bold text-lg"
+                                               />
+                                               <div className="flex justify-center gap-1.5 pt-1">
+                                                   {[0, 1, 2].map(v => (
+                                                       <Button key={v} type="button" variant="outline" size="sm" className="h-7 text-xs px-3" onClick={() => setVisitsToAdd(String(v))} disabled={loading}>
+                                                           {v}
+                                                       </Button>
+                                                   ))}
+                                               </div>
                                            </div>
-                                            <div className="flex gap-2 pt-1">
-                                                {[10, 20, 50, 100].map(p => (
-                                                    <Button key={p} variant="outline" size="sm" onClick={() => addToPoints(p)} disabled={loading}>
-                                                        <Plus className="h-4 w-4 mr-1"/>{p}
-                                                    </Button>
-                                                ))}
-                                            </div>
+
+                                           <div className="space-y-2">
+                                               <Label htmlFor="points">Puntos a Acreditar</Label>
+                                               <Input 
+                                                   id="points" 
+                                                   type="tel" 
+                                                   placeholder="Ej: 100" 
+                                                   value={pointsToAdd} 
+                                                   onChange={(e) => setPointsToAdd(e.target.value.replace(/\D/g, ''))} 
+                                                   disabled={loading}
+                                                   className="text-center font-bold text-lg"
+                                               />
+                                               <div className="flex justify-center gap-1.5 pt-1 overflow-x-auto whitespace-nowrap scrollbar-none">
+                                                   {[10, 20, 50, 100].map(p => (
+                                                       <Button key={p} type="button" variant="outline" size="sm" className="h-7 text-xs px-2" onClick={() => addToPoints(p)} disabled={loading}>
+                                                           +{p}
+                                                       </Button>
+                                                   ))}
+                                               </div>
+                                           </div>
                                        </div>
-                                       <div className="space-y-2">
-                                           <Label>Registrar Visita Única</Label>
-                                           <Button className="w-full" variant="secondary" onClick={handleAddVisit} disabled={loading}>
-                                                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                                <Footprints className="mr-2 h-4 w-4"/> Registrar 1 Visita
-                                           </Button>
-                                       </div>
-                                       <Separator className="my-6" />
+
+                                       <Button className="w-full h-12 text-base font-semibold" onClick={handleAccreditSelection} disabled={loading || (Number(pointsToAdd) <= 0 && Number(visitsToAdd) <= 0)}>
+                                           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-5 w-5" />}
+                                           Acreditar Selección
+                                       </Button>
+
+                                       <Separator className="my-2" />
                                         <Button 
                                             variant="outline"
                                             size="lg" 
                                             className="w-full transition-all hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50"
                                             onClick={resetForNewSearch}
+                                            disabled={loading}
                                         >
                                             <RefreshCw className="mr-2 h-4 w-4" /> Cancelar y Buscar Otro
                                         </Button>

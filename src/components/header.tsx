@@ -10,16 +10,18 @@ export function Header({
   businessName = "Fidelidad App", 
   logoUrl,
   onBusinessNameClick,
+  logoutRedirectPath = "/",
 }: { 
   businessName?: string, 
   logoUrl?: string,
   onBusinessNameClick?: () => void,
+  logoutRedirectPath?: string,
 }) {
   const router = useRouter();
 
   const handleLogout = () => {
     localStorage.removeItem('customer-session');
-    router.push('/');
+    router.push(logoutRedirectPath);
   };
 
   return (

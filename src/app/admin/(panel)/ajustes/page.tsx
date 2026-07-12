@@ -57,6 +57,7 @@ export default function AjustesPage() {
     businessBannerLinkUrl: '',
     pwaIcon192Url: '',
     pwaIcon512Url: '',
+    imgbbApiKey: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -595,6 +596,40 @@ export default function AjustesPage() {
                       <input type="file" ref={pwaIcon512InputRef} onChange={(e) => handlePwaIconFileChange(e, 512)} className="hidden" accept="image/png" />
                     </div>
                   </div>
+                </div>
+              </CardContent>
+            </AccordionContent>
+          </Card>
+        </AccordionItem>
+
+        <AccordionItem value="apis" asChild>
+          <Card>
+            <AccordionTrigger>
+              <CardHeader className="text-left p-0">
+                <CardTitle>Configuración de APIs (ImgBB)</CardTitle>
+                <CardDescription>
+                  Configura la clave de API externa de ImgBB para almacenar las imágenes del sistema.
+                </CardDescription>
+              </CardHeader>
+            </AccordionTrigger>
+            <AccordionContent>
+              <CardContent className="grid gap-6 pt-6">
+                <div className="grid gap-2">
+                  <Label htmlFor="imgbbApiKey">API Key de ImgBB</Label>
+                  <Input 
+                    id="imgbbApiKey" 
+                    name="imgbbApiKey" 
+                    type="password" 
+                    value={settings.imgbbApiKey} 
+                    onChange={handleInputChange} 
+                    placeholder="Ingresa tu API Key de ImgBB (ej. a1b2c3d4...)"
+                  />
+                  <Alert>
+                    <Info className="h-4 w-4" />
+                    <AlertDescription>
+                      Si dejas este campo vacío, la aplicación utilizará automáticamente <strong>Firebase Storage</strong> para almacenar las imágenes de forma predeterminada.
+                    </AlertDescription>
+                  </Alert>
                 </div>
               </CardContent>
             </AccordionContent>

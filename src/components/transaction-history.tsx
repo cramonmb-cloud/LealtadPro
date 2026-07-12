@@ -30,6 +30,19 @@ const renderMovementDetails = (tx: PointTransaction) => {
                     <span>+{tx.visitsAdded?.toLocaleString() || 0}</span>
                 </div>
             );
+        case 'points_and_visit':
+            return (
+                <div className="flex flex-col gap-0.5">
+                    <div className="flex items-center gap-2 font-medium text-blue-600">
+                        <Footprints className="h-4 w-4 text-primary/80" />
+                        <span>+{tx.visitsAdded?.toLocaleString() || 0} visita</span>
+                    </div>
+                    <div className="flex items-center gap-2 font-medium text-green-600">
+                        <Star className="h-4 w-4 text-yellow-500" />
+                        <span>+{tx.pointsAdded?.toLocaleString() || 0} pts</span>
+                    </div>
+                </div>
+            );
         case 'redemption':
             return (
                  <div className="flex items-center gap-2 font-medium text-red-600">
@@ -50,6 +63,8 @@ const renderMovementTitle = (tx: PointTransaction) => {
             return 'Puntos Acumulados';
         case 'visit':
             return 'Visita Registrada';
+        case 'points_and_visit':
+            return 'Visita y Puntos Acumulados';
         case 'redemption':
             return `Canje: ${tx.rewardName || 'Recompensa'}`;
         default:

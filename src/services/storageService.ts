@@ -1,7 +1,40 @@
-
 import { storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
+import { getGeneralSettings } from '@/services/settingsService';
 
+/**
+ * Uploads an image to ImgBB using the configured API Key.
+ * Returns null if no API Key is configured or if the upload fails.
+ */
+const uploadImageToImgBB = async (file: File | Blob): Promise<string | null> => {
+    try {
+        const settings = await getGeneralSettings();
+        if (settings.imgbbApiKey) {
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            const response = await fetch(`https://api.imgbb.com/1/upload?key=${settings.imgbbApiKey}`, {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (!response.ok) {
+                console.error('Failed to upload image to ImgBB:', response.statusText);
+                return null;
+            }
+            
+            const result = await response.json();
+            if (result.success && result.data && result.data.url) {
+                return result.data.url;
+            } else {
+                console.error('Failed to upload image to ImgBB:', result.error?.message);
+            }
+        }
+    } catch (error) {
+        console.error("Error uploading to ImgBB, falling back to Firebase Storage:", error);
+    }
+    return null;
+};
 
 /**
  * Uploads the main application logo.
@@ -10,6 +43,9 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage
  */
 export const uploadAppLogo = async (file: File | Blob): Promise<string> => {
     if (!file) throw new Error("File is required for upload.");
+
+    const imgbbUrl = await uploadImageToImgBB(file);
+    if (imgbbUrl) return imgbbUrl;
 
     // Use a fixed name for the app logo to ensure it's always overwritten.
     const storageRef = ref(storage, 'app_assets/main_logo');
@@ -41,6 +77,10 @@ export const deleteAppLogo = async (): Promise<void> => {
  */
 export const uploadClientLoginBanner = async (file: File | Blob): Promise<string> => {
     if (!file) throw new Error("File is required for banner upload.");
+
+    const imgbbUrl = await uploadImageToImgBB(file);
+    if (imgbbUrl) return imgbbUrl;
+
     const storageRef = ref(storage, 'app_assets/client_login_banner');
     const snapshot = await uploadBytes(storageRef, file);
     return await getDownloadURL(snapshot.ref);
@@ -67,6 +107,10 @@ export const deleteClientLoginBanner = async (): Promise<void> => {
  */
 export const uploadBusinessLoginBanner = async (file: File | Blob): Promise<string> => {
     if (!file) throw new Error("File is required for banner upload.");
+
+    const imgbbUrl = await uploadImageToImgBB(file);
+    if (imgbbUrl) return imgbbUrl;
+
     const storageRef = ref(storage, 'app_assets/business_login_banner');
     const snapshot = await uploadBytes(storageRef, file);
     return await getDownloadURL(snapshot.ref);
@@ -97,6 +141,9 @@ export const uploadProfilePicture = async (customerId: string, file: File | Blob
     if (!customerId) throw new Error("Customer ID is required to upload a profile picture.");
     if (!file) throw new Error("File is required for upload.");
 
+    const imgbbUrl = await uploadImageToImgBB(file);
+    if (imgbbUrl) return imgbbUrl;
+
     // Create a storage reference
     const storageRef = ref(storage, `profile_pictures/${customerId}`);
 
@@ -120,6 +167,9 @@ export const uploadBusinessLogo = async (businessId: string, file: File | Blob):
     if (!businessId) throw new Error("Business ID is required to upload a logo.");
     if (!file) throw new Error("File is required for upload.");
 
+    const imgbbUrl = await uploadImageToImgBB(file);
+    if (imgbbUrl) return imgbbUrl;
+
     // Create a storage reference
     const storageRef = ref(storage, `business_logos/${businessId}`);
 
@@ -138,6 +188,10 @@ export const uploadBusinessLogo = async (businessId: string, file: File | Blob):
  */
 export const uploadPwaIcon = async (size: 192 | 512, file: File | Blob): Promise<string> => {
     if (!file) throw new Error("File is required for PWA icon upload.");
+
+    const imgbbUrl = await uploadImageToImgBB(file);
+    if (imgbbUrl) return imgbbUrl;
+
     const storageRef = ref(storage, `app_assets/pwa_icon_${size}x${size}`);
     const snapshot = await uploadBytes(storageRef, file);
     return await getDownloadURL(snapshot.ref);

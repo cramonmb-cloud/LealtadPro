@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { LoyaltyCard } from "@/services/loyaltyCardService";
-import { getCardsByBusiness, addCardsBatch, deleteCard } from "@/services/loyaltyCardService";
+import { getCardsByBusiness, addCardsBatch, deleteCard, cleanExpiredClientCards } from "@/services/loyaltyCardService";
 import type { Client } from "@/services/clientService";
 import { getClient } from "@/services/clientService";
 import type { Customer } from "@/services/customerService";
@@ -63,8 +63,15 @@ export default function TarjetasView() {
         if (session) {
             const client = JSON.parse(session);
             try {
-                const [businessData, cardsData, customersData] = await Promise.all([
-                    getClient(client.id),
+                const businessData = await getClient(client.id);
+                if (businessData && businessData.cardExpirationValue && businessData.cardExpirationUnit) {
+                    try {
+                        await cleanExpiredClientCards(client.id, businessData.cardExpirationValue, businessData.cardExpirationUnit);
+                    } catch (e) {
+                        console.error("Failed to clean expired cards:", e);
+                    }
+                }
+                const [cardsData, customersData] = await Promise.all([
                     getCardsByBusiness(client.id),
                     getAssignedCustomersByBusiness(client.id)
                 ]);
@@ -323,9 +330,19 @@ export default function TarjetasView() {
                     <TableCell>{card.generatedAt.toLocaleString()}</TableCell>
                     <TableCell>
                         <div className="flex flex-col items-start gap-1">
-                            <Badge variant="outline" className={statusConfig[card.status].className}>
-                                {statusConfig[card.status].label}
-                            </Badge>
+                            {card.status === 'Assigned' ? (
+                                <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
+                                    Asignada
+                                </Badge>
+                            ) : card.generatedBy === 'client' ? (
+                                <Badge variant="outline" className="bg-purple-100 text-purple-800 border-purple-200">
+                                    Reg. x Cliente
+                                </Badge>
+                            ) : (
+                                <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-200">
+                                    Sin Asignar
+                                </Badge>
+                            )}
                             {card.status === 'Assigned' && card.customerId && customerMap.get(card.customerId) && (
                                 <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                                     <User className="h-3 w-3" />

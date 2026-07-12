@@ -2,12 +2,18 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints, Award, Ticket } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, Gift, Star, Activity, ScanLine, CreditCard, Settings, Loader2, Calendar, Footprints, Award, Ticket, Copy, Check, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, Suspense, lazy } from "react";
 import { getRecentTransactionsForBusiness, getBusinessMetrics, type EnrichedTransaction, type BusinessMetrics } from "@/services/customerService";
+import { getClient } from "@/services/clientService";
+import { cleanExpiredClientCards } from "@/services/loyaltyCardService";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { collection, query, where, orderBy, limit, onSnapshot } from "firebase/firestore";
 
 // Lazy load components for the modal
 const RegistrarPuntosView = lazy(() => import('@/components/business/registrar-puntos-view'));
@@ -88,25 +94,55 @@ const MetricCard = ({ title, value, icon: Icon, loading, note }: { title: string
 )
 
 export default function BusinessDashboard() {
+  const { toast } = useToast();
   const [recentActivity, setRecentActivity] = useState<EnrichedTransaction[]>([]);
   const [loadingActivity, setLoadingActivity] = useState(true);
   const [metrics, setMetrics] = useState<BusinessMetrics | null>(null);
   const [loadingMetrics, setLoadingMetrics] = useState(true);
 
+  const [clientUrl, setClientUrl] = useState('');
+  const [copied, setCopied] = useState(false);
   
   const [modalContent, setModalContent] = useState<ModalContent | null>(null);
+  const [realTimeNotification, setRealTimeNotification] = useState<{ customerName: string; rewardName: string; isVisitCardComplete: boolean } | null>(null);
   
   // This state will be passed to the layout to highlight the correct menu item
   const [activeView, setActiveView] = useState<string>('dashboard');
 
+  const handleCopyUrl = () => {
+    if (!clientUrl) return;
+    navigator.clipboard.writeText(clientUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    toast({
+      title: "Enlace Copiado",
+      description: "El enlace de registro para tus clientes ha sido copiado al portapapeles.",
+    });
+  };
+
   useEffect(() => {
     const session = localStorage.getItem('business-session');
+    let unsubscribe: (() => void) | undefined;
+
     if (session) {
-        const businessId = JSON.parse(session).id;
+        const parsedSession = JSON.parse(session);
+        const businessId = parsedSession.id;
+        const businessUser = parsedSession.user || '';
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:9002';
+        setClientUrl(`${origin}/${businessUser}`);
+
         const fetchAllData = async () => {
             setLoadingActivity(true);
             setLoadingMetrics(true);
             try {
+                const businessData = await getClient(businessId);
+                if (businessData && businessData.cardExpirationValue && businessData.cardExpirationUnit) {
+                    try {
+                        await cleanExpiredClientCards(businessId, businessData.cardExpirationValue, businessData.cardExpirationUnit);
+                    } catch (e) {
+                        console.error("Failed to clean expired cards:", e);
+                    }
+                }
                 const [transactions, businessMetrics] = await Promise.all([
                     getRecentTransactionsForBusiness(businessId, 5),
                     getBusinessMetrics(businessId)
@@ -121,10 +157,44 @@ export default function BusinessDashboard() {
             }
         };
         fetchAllData();
+
+        // Subscribe to real-time redemptions
+        const q = query(
+          collection(db, "pointTransactions"),
+          where("businessId", "==", businessId),
+          where("type", "==", "redemption"),
+          orderBy("timestamp", "desc"),
+          limit(1)
+        );
+
+        unsubscribe = onSnapshot(q, (snapshot) => {
+          if (!snapshot.empty) {
+            const docData = snapshot.docs[0].data();
+            const txTimestamp = docData.timestamp?.toDate ? docData.timestamp.toDate() : new Date(docData.timestamp);
+            const diffInSeconds = (Date.now() - txTimestamp.getTime()) / 1000;
+            
+            // Only alert if transaction occurred within the last 15 seconds
+            if (diffInSeconds >= 0 && diffInSeconds <= 15) {
+              setRealTimeNotification({
+                customerName: docData.customerName || "Cliente",
+                rewardName: docData.rewardName || "Recompensa",
+                isVisitCardComplete: docData.rewardId === 'visit-reward'
+              });
+            }
+          }
+        }, (error) => {
+          console.error("Error in real-time redemptions listener:", error);
+        });
     } else {
         setLoadingActivity(false);
         setLoadingMetrics(false);
     }
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+    };
   }, []);
 
   const quickAccessItems = [
@@ -193,6 +263,35 @@ export default function BusinessDashboard() {
 
   return (
       <main className="flex-grow p-4 md:p-8 space-y-8">
+        {clientUrl && (
+          <Card className="bg-primary/5 border-primary/20">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <CreditCard className="h-5 w-5 text-primary" /> Enlace de Registro para Clientes
+              </CardTitle>
+              <CardDescription>
+                Comparte este enlace con tus clientes para que registren sus celulares, inicien sesión o generen una nueva tarjeta.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="bg-muted p-3 rounded-md font-mono text-sm break-all flex-grow w-full border text-center sm:text-left select-all">
+                {clientUrl}
+              </div>
+              <div className="flex gap-2 w-full sm:w-auto">
+                <Button variant="outline" className="flex-1 sm:flex-initial" onClick={handleCopyUrl}>
+                  {copied ? <Check className="h-4 w-4 mr-2 text-green-600" /> : <Copy className="h-4 w-4 mr-2" />}
+                  {copied ? 'Copiado' : 'Copiar'}
+                </Button>
+                <Button asChild className="flex-1 sm:flex-initial">
+                  <a href={clientUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-4 w-4 mr-2" /> Abrir Link
+                  </a>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
          <div>
           <h2 className="text-2xl font-bold mb-4">Acceso Rápido</h2>
           <div className="grid gap-6 grid-cols-2 lg:grid-cols-3">
@@ -265,13 +364,10 @@ export default function BusinessDashboard() {
         </div>
 
         <Dialog open={!!modalContent} onOpenChange={(isOpen) => !isOpen && handleModalClose()}>
-            <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+            <DialogContent className="max-w-4xl h-[90vh] flex flex-col pt-8">
                 {modalContent && (
                     <>
-                        <DialogHeader>
-                            <DialogTitle>{modalContent.title}</DialogTitle>
-                            <DialogDescription>{modalContent.description}</DialogDescription>
-                        </DialogHeader>
+                        <DialogTitle className="sr-only">{modalContent.title}</DialogTitle>
                         <div className="flex-grow overflow-auto -mx-6 px-6">
                             <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader2 className="h-8 w-8 animate-spin" /> Cargando...</div>}>
                                 <modalContent.component />
@@ -280,6 +376,45 @@ export default function BusinessDashboard() {
                     </>
                 )}
             </DialogContent>
+        </Dialog>
+
+        <Dialog open={!!realTimeNotification} onOpenChange={(open) => !open && setRealTimeNotification(null)}>
+          <DialogContent className="max-w-md p-0 overflow-hidden border-none rounded-3xl bg-transparent shadow-2xl">
+            <DialogTitle className="sr-only">Notificación de Canje</DialogTitle>
+            <div className="relative w-full overflow-hidden bg-gradient-to-br from-violet-950 via-slate-900 to-indigo-950 px-6 py-10 text-center text-white border border-white/10 rounded-3xl">
+              <div className="absolute top-[10%] left-1/2 -translate-x-1/2 w-48 h-48 rounded-full bg-gradient-to-r from-yellow-400 to-pink-500 blur-3xl opacity-20 pointer-events-none" />
+              
+              <div className="relative z-10 flex flex-col items-center">
+                <div className="p-4 bg-white/10 rounded-full mb-6 border border-white/20 animate-pulse">
+                  <Gift className="h-12 w-12 text-yellow-300" />
+                </div>
+                
+                <h3 className="text-xl font-bold uppercase tracking-wider text-yellow-400 mb-2">
+                  ¡Canje Recibido!
+                </h3>
+                
+                <p className="text-2xl font-black font-headline text-white leading-tight mb-4 px-2">
+                  {realTimeNotification?.customerName}
+                </p>
+                
+                <p className="text-sm text-slate-300 font-medium mb-6 px-4">
+                  Ha realizado un canje por:
+                  <span className="block mt-2 text-lg font-bold text-white bg-white/10 rounded-xl py-3 px-4 border border-white/10">
+                    {realTimeNotification?.isVisitCardComplete 
+                      ? "COMPLETAR SU TARJETA DE LEALTAD 🎁" 
+                      : `CANJEAR UNA RECOMPENSA: ${realTimeNotification?.rewardName} 🌟`}
+                  </span>
+                </p>
+                
+                <Button 
+                  onClick={() => setRealTimeNotification(null)}
+                  className="w-full bg-yellow-400 hover:bg-yellow-300 text-slate-900 border-none font-bold rounded-xl py-3 shadow-md"
+                >
+                  Entendido
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
         </Dialog>
       </main>
   );
