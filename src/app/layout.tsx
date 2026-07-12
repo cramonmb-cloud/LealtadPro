@@ -8,15 +8,18 @@ import { getGeneralSettings } from '@/services/settingsService';
 
 export async function generateMetadata() {
   const settings = await getGeneralSettings().catch(() => null);
-  const logo = settings?.appLogoUrl || "/favicon.ico";
+  const logo = settings?.appLogoUrl;
+  
+  const icons = logo ? {
+    icon: logo,
+    shortcut: logo,
+    apple: logo,
+  } : undefined;
+
   return {
     title: settings?.appName || 'Lealtad Pro',
     description: 'Tu centro de recompensas de lealtad',
-    icons: {
-      icon: logo,
-      shortcut: logo,
-      apple: logo,
-    },
+    ...(icons ? { icons } : {}),
     manifest: '/manifest.webmanifest',
   };
 }
