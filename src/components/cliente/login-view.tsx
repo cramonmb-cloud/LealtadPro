@@ -15,7 +15,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { usePwaInstall } from '@/hooks/use-pwa-install';
 
-function PublicityBanner({ settings }: { settings: GeneralSettings }) {
+export function PublicityBanner({ settings }: { settings: GeneralSettings }) {
   const bannerType = settings.clientBannerType;
   const bannerText = settings.clientBannerText;
   const bannerImageUrl = settings.clientBannerImageUrl;

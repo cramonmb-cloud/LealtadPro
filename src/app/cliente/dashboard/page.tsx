@@ -19,6 +19,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { getGeneralSettings, type GeneralSettings } from '@/services/settingsService';
+import { PublicityBanner } from '@/components/cliente/login-view';
 
 export type CustomerSession = Customer & { card: LoyaltyCardType };
 
@@ -27,6 +29,7 @@ export default function DashboardPage() {
   const [business, setBusiness] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
   const [isBusinessInfoModalOpen, setIsBusinessInfoModalOpen] = useState(false);
+  const [settings, setSettings] = useState<GeneralSettings | null>(null);
   const router = useRouter();
   const { setTheme } = useTheme();
 
@@ -41,7 +44,13 @@ export default function DashboardPage() {
 
     const fetchAllData = async () => {
       try {
-        const freshCustomer = await getCustomer(parsedSession.id);
+        const [freshCustomer, appSettings] = await Promise.all([
+          getCustomer(parsedSession.id),
+          getGeneralSettings()
+        ]);
+        if (appSettings) {
+          setSettings(appSettings);
+        }
         if (!freshCustomer) {
             localStorage.removeItem('customer-session');
             router.push('/');
@@ -109,6 +118,7 @@ export default function DashboardPage() {
                     onSessionUpdate={handleSessionUpdate}
                 />
              )}
+             {settings && <PublicityBanner settings={settings} />}
           </div>
           <div className="lg:col-span-2 space-y-12">
             <Rewards customerSession={session} businessLogoUrl={business.logoUrl} onSessionUpdate={handleSessionUpdate} />
