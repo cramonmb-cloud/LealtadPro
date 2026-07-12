@@ -15,6 +15,43 @@ import { getClientByUser, type Client } from '@/services/clientService';
 import { findCardByCode, addCard, type LoyaltyCard } from '@/services/loyaltyCardService';
 import { findCustomersByPhone, getCustomer, createCustomerAndAssignCard } from '@/services/customerService';
 import QRCode from "react-qr-code";
+import { getGeneralSettings, type GeneralSettings } from '@/services/settingsService';
+import { cn } from '@/lib/utils';
+
+function PublicityBanner({ settings }: { settings: GeneralSettings }) {
+  const bannerType = settings.clientBannerType;
+  const bannerText = settings.clientBannerText;
+  const bannerImageUrl = settings.clientBannerImageUrl;
+  const bannerLinkUrl = settings.clientBannerLinkUrl;
+
+  if (bannerType === 'none' || (!bannerText && !bannerImageUrl)) {
+    return null;
+  }
+
+  const Wrapper = bannerLinkUrl ? 'a' : 'div';
+  const wrapperProps = bannerLinkUrl
+    ? { href: bannerLinkUrl, target: '_blank', rel: 'noopener noreferrer' }
+    : {};
+
+  return (
+    <div className="w-full max-w-sm mt-8">
+      <Wrapper {...wrapperProps} className="block group">
+        <Card className={cn(
+          "transition-all duration-300",
+          bannerLinkUrl && "hover:shadow-xl hover:border-primary/50"
+        )}>
+          {bannerType === 'image' && bannerImageUrl ? (
+            <img src={bannerImageUrl} alt="Publicidad" className="w-full h-auto rounded-lg object-cover" />
+          ) : bannerType === 'text' && bannerText ? (
+            <CardContent className="p-4">
+              <div dangerouslySetInnerHTML={{ __html: bannerText }} />
+            </CardContent>
+          ) : null}
+        </Card>
+      </Wrapper>
+    </div>
+  );
+}
 
 export default function BusinessLandingPage({ params }: { params: Promise<{ businessSlug: string }> }) {
   const { businessSlug } = use(params);
@@ -40,6 +77,9 @@ export default function BusinessLandingPage({ params }: { params: Promise<{ busi
   // Card generation state
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
 
+  // App settings for Publicity Banner
+  const [settings, setSettings] = useState<GeneralSettings | null>(null);
+
   useEffect(() => {
     const fetchBusiness = async () => {
       try {
@@ -56,7 +96,18 @@ export default function BusinessLandingPage({ params }: { params: Promise<{ busi
         setLoadingBusiness(false);
       }
     };
+    
+    const fetchSettings = async () => {
+      try {
+        const fetchedSettings = await getGeneralSettings();
+        setSettings(fetchedSettings);
+      } catch (err) {
+        console.error("Error fetching app settings for business slug landing page", err);
+      }
+    };
+
     fetchBusiness();
+    fetchSettings();
   }, [businessSlug, setTheme]);
 
   const handleCheckInput = async () => {
@@ -409,6 +460,8 @@ export default function BusinessLandingPage({ params }: { params: Promise<{ busi
           </form>
         </Card>
       )}
+
+      {viewState === 'login' && settings && <PublicityBanner settings={settings} />}
     </div>
   );
 }

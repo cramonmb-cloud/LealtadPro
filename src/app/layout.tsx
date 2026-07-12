@@ -4,11 +4,22 @@ import { ThemeProvider } from '@/hooks/use-theme';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
-export const metadata: Metadata = {
-  title: 'Lealtad Pro',
-  description: 'Your loyalty rewards hub',
-  manifest: '/manifest.webmanifest',
-};
+import { getGeneralSettings } from '@/services/settingsService';
+
+export async function generateMetadata() {
+  const settings = await getGeneralSettings().catch(() => null);
+  const logo = settings?.appLogoUrl || "/favicon.ico";
+  return {
+    title: settings?.appName || 'Lealtad Pro',
+    description: 'Tu centro de recompensas de lealtad',
+    icons: {
+      icon: logo,
+      shortcut: logo,
+      apple: logo,
+    },
+    manifest: '/manifest.webmanifest',
+  };
+}
 
 export default function RootLayout({
   children,
