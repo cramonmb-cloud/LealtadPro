@@ -61,14 +61,22 @@ export default function DashboardPage() {
         setSession(updatedSession);
         localStorage.setItem('customer-session', JSON.stringify(updatedSession));
 
-        if (parsedSession.card.businessId) {
+        if (parsedSession.card?.businessId) {
           const businessData = await getClient(parsedSession.card.businessId);
           if (businessData) {
             setTheme(businessData.theme || 'ocean');
             setBusiness(businessData);
           } else {
-            setTheme('ocean');
+            console.error("Business not found for ID:", parsedSession.card.businessId);
+            localStorage.removeItem('customer-session');
+            router.push('/');
+            return;
           }
+        } else {
+          console.error("No businessId in card session data");
+          localStorage.removeItem('customer-session');
+          router.push('/');
+          return;
         }
         
       } catch (error) {
