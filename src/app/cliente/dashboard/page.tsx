@@ -21,6 +21,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getGeneralSettings, type GeneralSettings } from '@/services/settingsService';
 import { PublicityBanner } from '@/components/cliente/login-view';
+import { db } from '@/lib/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 export type CustomerSession = Customer & { card: LoyaltyCardType };
 
@@ -41,25 +43,14 @@ export default function DashboardPage() {
     }
     
     const parsedSession: CustomerSession = JSON.parse(sessionData);
+    let unsubscribeCustomer: (() => void) | undefined;
 
     const fetchAllData = async () => {
       try {
-        const [freshCustomer, appSettings] = await Promise.all([
-          getCustomer(parsedSession.id),
-          getGeneralSettings()
-        ]);
+        const appSettings = await getGeneralSettings();
         if (appSettings) {
           setSettings(appSettings);
         }
-        if (!freshCustomer) {
-            localStorage.removeItem('customer-session');
-            router.push('/');
-            return;
-        }
-
-        const updatedSession = { ...freshCustomer, card: parsedSession.card };
-        setSession(updatedSession);
-        localStorage.setItem('customer-session', JSON.stringify(updatedSession));
 
         if (parsedSession.card?.businessId) {
           const businessData = await getClient(parsedSession.card.businessId);
@@ -78,17 +69,52 @@ export default function DashboardPage() {
           router.push('/');
           return;
         }
+
+        // Initialize real-time updates for the customer document
+        const customerRef = doc(db, "customers", parsedSession.id);
+        unsubscribeCustomer = onSnapshot(customerRef, (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
+            const updatedSession = {
+              id: docSnap.id,
+              ...data,
+              createdAt,
+              loyaltyCardCode: parsedSession.card?.code,
+              points: data.points || 0,
+              visits: data.visits || 0,
+              avatarUrl: data.avatarUrl || '',
+              card: parsedSession.card
+            } as CustomerSession;
+
+            setSession(updatedSession);
+            localStorage.setItem('customer-session', JSON.stringify(updatedSession));
+            setLoading(false);
+          } else {
+            console.error("Customer document not found in real-time listener");
+            localStorage.removeItem('customer-session');
+            router.push('/');
+          }
+        }, (error) => {
+          console.error("Real-time listener error:", error);
+          setSession(parsedSession);
+          setLoading(false);
+        });
         
       } catch (error) {
-        console.error("Failed to fetch fresh customer data.", error);
+        console.error("Failed to initialize dashboard real-time sync.", error);
         setSession(parsedSession); 
-      } finally {
         setLoading(false);
       }
     };
 
     fetchAllData();
 
+    return () => {
+      if (unsubscribeCustomer) {
+        unsubscribeCustomer();
+      }
+    };
   }, [router, setTheme]);
 
   const handleSessionUpdate = (updatedSession: CustomerSession) => {
