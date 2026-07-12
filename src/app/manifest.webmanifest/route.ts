@@ -1,6 +1,8 @@
 
 import { getGeneralSettings } from '@/services/settingsService'
 import type { MetadataRoute } from 'next'
+
+export const dynamic = 'force-dynamic';
  
 export async function GET(): Promise<Response> {
   const settings = await getGeneralSettings();
