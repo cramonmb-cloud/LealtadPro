@@ -16,7 +16,11 @@ export async function generateMetadata() {
     apple: logo,
   } : undefined;
 
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL
+    || (process.env.NEXT_PUBLIC_VERCEL_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}` : 'http://localhost:9002');
+
   return {
+    metadataBase: new URL(baseUrl),
     title: settings?.appName || 'Lealtad Pro',
     description: 'Tu centro de recompensas de lealtad',
     ...(icons ? { icons } : {}),

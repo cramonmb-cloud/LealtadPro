@@ -128,7 +128,10 @@ export default function BusinessDashboard() {
         const parsedSession = JSON.parse(session);
         const businessId = parsedSession.id;
         const businessUser = parsedSession.user || '';
-        const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:9002';
+        const origin = 
+            (process.env.NEXT_PUBLIC_APP_URL ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '') : '')
+            || (process.env.NEXT_PUBLIC_VERCEL_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}` : '')
+            || (typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'http://localhost:9002');
         setClientUrl(`${origin}/${businessUser}`);
 
         const fetchAllData = async () => {
